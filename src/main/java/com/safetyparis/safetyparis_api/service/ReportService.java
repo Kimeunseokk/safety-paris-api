@@ -42,7 +42,8 @@ public class ReportService {
     }
 
     // 승인하기 - 상태 변경 후 Report 값을 복사한 Marker 저장(지도 노출)
-    // approve()가 먼저 PENDING 검사를 하므로 이미 처리된 제보는 Marker가 중복 생성되지 않음
+    // 순서대로 들어온 중복 승인은 approve()의 PENDING 검사가 막고(400),
+    // 동시에 들어와 둘 다 PENDING을 읽은 경우는 Report의 @Version이 커밋 시 충돌로 막음(409, Marker INSERT도 롤백)
     @Transactional
     public AdminResponseDto approveReport(Long reportId) {
         Report report = reportRepository.findById(reportId)
