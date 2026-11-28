@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -26,6 +27,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<ErrorResponse> handleNoSuchElementException(NoSuchElementException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse(e.getMessage()));
+    }
+
+    // 낙관적 락(@Version) 충돌 - 같은 제보를 동시에 처리해 먼저 커밋된 요청만 성공하고 나머지는 여기로 옴
+    // 서버 고장이 아닌 정상 충돌이라 500 대신 409, ERROR 로그도 남기지 않음 (진짜 장애 로그가 묻히지 않도록)
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLockingFailure(ObjectOptimisticLockingFailureException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse("이미 다른 요청이 처리한 제보입니다."));
     }
 
     // 마지막 안전망 - 예상 못 한 예외(DB 제약 위반, Redis 연결 실패 등)는 원인을 로그로만 남기고 내부 정보는 응답에 넣지 않음
