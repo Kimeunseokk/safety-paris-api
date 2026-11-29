@@ -1,13 +1,17 @@
 package com.safetyparis.safetyparis_api.exception;
 
+import com.safetyparis.safetyparis_api.controller.AdminController;
 import com.safetyparis.safetyparis_api.controller.MarkerController;
 import com.safetyparis.safetyparis_api.controller.UserController;
+import com.safetyparis.safetyparis_api.entity.Report;
 import com.safetyparis.safetyparis_api.service.MarkerService;
+import com.safetyparis.safetyparis_api.service.ReportService;
 import com.safetyparis.safetyparis_api.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -17,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -28,14 +33,17 @@ class GlobalExceptionHandlerTest {
 
     private UserService userService;
     private MarkerService markerService;
+    private ReportService reportService;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         userService = mock(UserService.class);
         markerService = mock(MarkerService.class);
+        reportService = mock(ReportService.class);
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new UserController(userService), new MarkerController(markerService))
+                .standaloneSetup(new UserController(userService), new MarkerController(markerService),
+                        new AdminController(reportService, userService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -61,6 +69,18 @@ class GlobalExceptionHandlerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.message").value("존재하지 않는 마커입니다. id=999"));
+    }
+
+    @Test
+    @DisplayName("낙관적 락 충돌 - 409 + JSON 메시지 (이전엔 500)")
+    void optimisticLockConflict_409_json() throws Exception {
+        // 동시 승인에서 늦게 커밋한 요청이 받는 예외 (실제로는 커밋 시 트랜잭션 프록시에서 발생)
+        given(reportService.approveReport(1L)).willThrow(new ObjectOptimisticLockingFailureException(Report.class, 1L));
+
+        mockMvc.perform(patch("/api/admin/reports/1/approve"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.message").value("이미 다른 요청이 처리한 제보입니다."));
     }
 
     @Test

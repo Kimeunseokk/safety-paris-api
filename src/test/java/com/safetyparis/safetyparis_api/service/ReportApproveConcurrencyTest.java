@@ -10,7 +10,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -52,7 +56,8 @@ class ReportApproveConcurrencyTest {
         CountDownLatch start = new CountDownLatch(1); // 모든 스레드를 같은 순간에 출발시키는 신호
         CountDownLatch end = new CountDownLatch(threadCount);
         AtomicInteger successCount = new AtomicInteger();
-        AtomicInteger failCount = new AtomicInteger();
+        // 실패 원인을 모아 "예상한 이유로 실패했는지"까지 검증 (커넥션 타임아웃 등 엉뚱한 실패를 걸러냄)
+        List<Class<?>> failureTypes = Collections.synchronizedList(new ArrayList<>());
 
         // when - 10개 요청이 동시에 승인
         for (int i = 0; i < threadCount; i++) {
@@ -62,7 +67,7 @@ class ReportApproveConcurrencyTest {
                     reportService.approveReport(reportId);
                     successCount.incrementAndGet();
                 } catch (Exception e) {
-                    failCount.incrementAndGet();
+                    failureTypes.add(e.getClass());
                     System.out.println("승인 실패: " + e.getClass().getSimpleName());
                 } finally {
                     end.countDown();
@@ -75,11 +80,13 @@ class ReportApproveConcurrencyTest {
 
         // then - 1건만 승인되고 나머지는 실패, 마커는 1개만 생성되어야 함
         long created = markerRepository.count() - markersBefore;
-        System.out.println("성공 " + successCount.get() + "건, 실패 " + failCount.get() + "건, 생성된 마커 " + created + "개");
+        System.out.println("성공 " + successCount.get() + "건, 실패 " + failureTypes.size() + "건, 생성된 마커 " + created + "개");
 
         assertThat(finished).isTrue();
         assertThat(successCount.get()).isEqualTo(1);
-        assertThat(failCount.get()).isEqualTo(9);
+        // 동시에 읽은 요청은 커밋 시 낙관적 락 충돌, 첫 커밋 뒤에 읽은 요청은 PENDING 검사(IllegalArgumentException)로 실패
+        assertThat(failureTypes).hasSize(9)
+                .isSubsetOf(ObjectOptimisticLockingFailureException.class, IllegalArgumentException.class);
         assertThat(created).isEqualTo(1);
     }
 
