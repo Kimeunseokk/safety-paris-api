@@ -26,7 +26,7 @@
 | ⚡ 성능 | 관리자 대기 목록 N+1 쿼리 개선 | 요청당 SQL **13회 → 2회** |
 | ⚡ 성능 | 마커 목록 Redis 캐싱 (반경 조회 전환 시 제거) | 평균 응답 **8.95ms → 3.52ms** (약 60% 단축), 처리량 약 2.5배 |
 | 🗺 위치 | 전체 마커 목록 → 지정한 위치(lat, lng) 기준 반경 내 조회 | 인덱스 사각형 필터 + `ST_Distance_Sphere` 2단계, 경계 누락 테스트로 고정 |
-| ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **48개** |
+| ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **50개** |
 | 🚀 배포 | GitHub Actions → GHCR → EC2 자동 배포 | 1GB 서버 제약에 맞춰 빌드와 실행 분리 |
 
 <br>
@@ -133,7 +133,7 @@ flowchart LR
 |---|---|
 | **Report와 Marker 테이블 분리** | 지도 조회는 승인된 데이터만 담긴 `markers`만 읽어, 승인 전 제보가 실수로 노출될 여지를 구조적으로 없앰 |
 | **승인은 하나의 트랜잭션** | 상태 변경(`APPROVED`)과 Marker 생성을 묶어 어긋난 데이터가 생기지 않게 함 |
-| **중복 승인 방지** | `Report.approve()`/`reject()`가 `PENDING`일 때만 상태를 바꿈 → 같은 제보를 두 번 승인해도 마커가 중복 생성되지 않음 |
+| **중복 승인 방지** | 순서대로 들어온 중복은 `Report.approve()`/`reject()`의 `PENDING` 검사가 막고(400), 동시에 들어와 둘 다 `PENDING`을 읽은 중복은 `@Version` 낙관적 락이 막음(커밋 시 충돌 → 409, 마커 INSERT 롤백). `PENDING` 검사만으로는 동시 요청을 못 막는다는 것을 재현으로 확인([트러블슈팅 7](#-트러블슈팅)) |
 | **로그인 필수 제보** | 익명 대신 작성자를 남겨 장난성 제보를 추적 (장난성 제보는 관리자 거절로 처리) |
 | **마커 목록 캐싱 → 반경 조회로 바꾸며 제거** | 전체 목록일 때는 모두가 같은 결과를 조회하고 승인 때만 바뀌어 `@Cacheable`/`@CacheEvict`로 캐싱([성능 개선](#-성능-개선)). 반경 조회로 바꾸면서 결과가 위치(`lat`, `lng`, `radius`)마다 달라져 같은 키가 다시 요청될 일이 거의 없어(적중률 ≈ 0) 제거하고, 인덱스로 조회 자체를 빠르게 함. Redis는 Refresh Token 저장에 계속 사용 |
 | **PostGIS 대신 MySQL로 반경 조회** | 서비스 범위가 파리 한 도시이고 필요한 기능은 "반경 내 점 찾기" 하나라 MySQL 8의 `ST_Distance_Sphere`로 충분. PostgreSQL로 바꾸면 DB 이전·Flyway 스크립트·1GB 서버의 운영 부담이 늘어 기존 MySQL에 인덱스만 추가 |
@@ -157,6 +157,7 @@ flowchart LR
 | 4 | 1GB 서버에서 빌드 불가 | 메모리·디스크 부족 | 빌드(GitHub Actions)와 실행(EC2) 분리 |
 | 5 | 저장 시각이 9시간 어긋남 | 컨테이너 기본 시간대 UTC | `TZ=Asia/Seoul` |
 | 6 | 브라우저에서 JSON 한글 깨짐 | `Content-Type`에 charset 없음 | `charset=UTF-8` 명시 |
+| 7 | 동시 승인 시 마커 중복 생성 | 상태 검사와 변경 사이의 경합 (check-then-act) | `@Version` 낙관적 락, 충돌 시 409 |
 
 <details>
 <summary><b>1. 직접 구현한 JWT 필터의 관리자 권한 우회 → Spring Security 전환</b></summary>
@@ -250,6 +251,33 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 
 </details>
 
+<details>
+<summary><b>7. 같은 제보를 동시에 승인하면 마커가 중복 생성됨 → 낙관적 락</b></summary>
+<br>
+
+`approve()`가 `PENDING`일 때만 승인하므로 중복 승인은 막힌다고 생각했지만, 관리자 여러 명이 **같은 제보를 동시에 승인**하는 경우는 검증하지 않았습니다. 로컬에서 앱을 띄우고 같은 제보에 승인 요청 10개를 동시에 보내 재현했습니다.
+
+- **문제**: 10건이 모두 200으로 승인되고 **마커가 10개** 생성됨 (상태를 확인하고 바꾸는 사이에 다른 요청이 끼어드는 check-then-act 경합)
+- **원인**: SQL 로그에서 `select ... from reports where id=?` 10번이 첫 `update reports ... where id=?`보다 **모두 먼저** 실행됨 → 10건 모두 `PENDING`을 읽고 검사를 통과. UPDATE는 `id` 조건만 있어 먼저 누가 바꿨는지와 상관없이 모두 성공
+- **해결**
+  - `Report`에 `@Version` 추가 → UPDATE가 `where id=? and version=?`가 되어, 늦게 커밋한 요청은 수정된 행이 0개 → 충돌 예외로 롤백(이미 실행된 마커 INSERT도 취소)
+  - Flyway `V4`로 `reports.version` 컬럼 추가 (`NOT NULL DEFAULT 0`으로 기존 행도 0부터 시작)
+  - 충돌 예외(`ObjectOptimisticLockingFailureException`)는 서버 고장이 아닌 정상 충돌이라 500 대신 **409**로 응답하고 ERROR 로그도 남기지 않음 (진짜 장애 로그가 묻히지 않도록)
+  - 재시도는 넣지 않음: 다시 시도해도 이미 `APPROVED`라 실패하는 게 맞는 결과
+
+**결과** (로컬, 같은 제보에 승인 요청 10개 동시 전송)
+
+| | 수정 전 | `@Version`만 적용 | 최종 (+ 409 핸들러) |
+|---|---|---|---|
+| 응답 | 200 × 10 | 200 × 1, **500 × 9** | **200 × 1, 409 × 9** |
+| 생성된 마커 | **10개** | 1개 | **1개** |
+| 서버 ERROR 로그 | 0건 | 9건 | 0건 |
+
+- 락을 걸기 전에 **실패하는 재현 테스트**(`ReportApproveConcurrencyTest`)를 먼저 커밋하고, 수정 커밋에서 같은 테스트를 통과시킴 ([#7](https://github.com/Kimeunseokk/safety-paris-api/pull/7))
+- **배운 점**: 한 요청 안에서 맞는 검사도 동시 요청에서는 깨질 수 있음. "확인 후 변경"하는 로직은 동시에 들어오는 경우를 따로 검증해야 함
+
+</details>
+
 <br>
 
 ## ⚡ 성능 개선
@@ -300,7 +328,7 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 
 ## 🧪 테스트
 
-단위 테스트 + MockMvc·DB 통합 테스트 **48개**, push마다 GitHub Actions에서 자동 실행됩니다. 자세한 작성 방식은 [`TESTING.md`](TESTING.md) 참고.
+단위 테스트 + MockMvc·DB 통합 테스트 **50개**, push마다 GitHub Actions에서 자동 실행됩니다. 자세한 작성 방식은 [`TESTING.md`](TESTING.md) 참고.
 
 | 테스트 | 확인하는 것 |
 |---|---|
@@ -308,10 +336,11 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 | `JwtTokenProviderTest` | 토큰 생성·검증·만료, 다른 종류(access/refresh) 토큰 거절 |
 | `JwtAuthFilterTest` | 유효한 토큰일 때만 SecurityContext에 사용자·권한 등록 |
 | `ReportServiceTest` | 승인 시 Marker 저장, 거절 시 저장 안 함, 재승인 차단 |
+| `ReportApproveConcurrencyTest` | 실제 MySQL로 같은 제보를 10개 스레드가 동시에 승인 → 성공 1·실패 9(낙관적 락 충돌 또는 `PENDING` 검사만 허용)·마커 1개 |
 | `MarkerServiceTest` | 없는 마커 조회 시 404, 반경 조회 사각형 범위 계산 |
 | `MarkerRadiusQueryTest` | 실제 MySQL로 반경 조회: 1/2.9km 포함·3.1/10km 제외, 사각형 모서리 제외, 정북·정동 2,998m 경계 포함 |
 | `SecurityConfigTest` | URL별 접근 규칙(공개/401/403/통과), 세미콜론 주소 우회 차단, 회원 조회 관리자 전용, 범위 밖 좌표 제보 400 |
-| `GlobalExceptionHandlerTest` | 예외별 JSON 에러 응답 (400·404, 검증 실패 메시지, 깨진 JSON, 반경 조회 파라미터 오류) |
+| `GlobalExceptionHandlerTest` | 예외별 JSON 에러 응답 (400·404·409, 검증 실패 메시지, 깨진 JSON, 반경 조회 파라미터 오류, 낙관적 락 충돌) |
 
 <br>
 
@@ -429,5 +458,6 @@ Refresh Token은 서명 검증뿐 아니라 Redis에 저장된 값과 완전히 
 - [ ] Swagger UI에 JWT 인증(Authorize) 설정: 로그인이 필요한 API도 브라우저에서 바로 호출
 - [ ] 도메인 연결 + HTTPS (현재는 IP·HTTP라 토큰이 평문 전송됨)
 - [ ] 예외별 상태 코드 세분화 (로그인 실패 401, 중복 이메일·이미 처리된 제보 409)
+  - 현재 이미 처리된 제보: 순서대로 들어온 중복은 400(`PENDING` 검사), 동시에 들어온 중복만 409(낙관적 락)
 - [ ] 제보 남용 방지를 위한 Rate Limiting
 - [ ] N+1 쿼리 수를 고정하는 회귀 테스트
