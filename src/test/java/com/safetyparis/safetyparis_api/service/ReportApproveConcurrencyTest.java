@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import java.util.ArrayList;
@@ -84,9 +85,11 @@ class ReportApproveConcurrencyTest {
 
         assertThat(finished).isTrue();
         assertThat(successCount.get()).isEqualTo(1);
-        // 동시에 읽은 요청은 커밋 시 낙관적 락 충돌, 첫 커밋 뒤에 읽은 요청은 PENDING 검사(IllegalArgumentException)로 실패
+        // 동시에 읽은 요청은 낙관적 락 충돌, 첫 커밋 뒤에 읽은 요청은 PENDING 검사(IllegalArgumentException),
+        // 둘 다 통과해 마커가 두 번 들어가면 markers.report_id UNIQUE 위반(DataIntegrityViolationException)으로 실패
         assertThat(failureTypes).hasSize(9)
-                .isSubsetOf(ObjectOptimisticLockingFailureException.class, IllegalArgumentException.class);
+                .isSubsetOf(ObjectOptimisticLockingFailureException.class, IllegalArgumentException.class,
+                        DataIntegrityViolationException.class);
         assertThat(created).isEqualTo(1);
     }
 
