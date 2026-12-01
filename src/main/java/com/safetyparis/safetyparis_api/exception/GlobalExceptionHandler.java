@@ -1,5 +1,6 @@
 package com.safetyparis.safetyparis_api.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -34,6 +35,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     public ResponseEntity<ErrorResponse> handleOptimisticLockingFailure(ObjectOptimisticLockingFailureException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse("이미 다른 요청이 처리한 제보입니다."));
+    }
+
+    // DB 제약 위반 중 "같은 제보로 마커 중복"(uk_markers_report_id)만 409, ERROR 로그 없음 (낙관적 락 충돌과 같은 의미의 정상 충돌)
+    // 그 밖의 제약 위반(NOT NULL, FK, 다른 UNIQUE)은 코드 버그일 수 있어 409로 덮지 않고 500 + ERROR 로그로 남김
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException e) {
+        String cause = String.valueOf(e.getMostSpecificCause().getMessage());
+        if (cause.contains("uk_markers_report_id")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse("이미 다른 요청이 처리한 제보입니다."));
+        }
+        return handleUnexpectedException(e);
     }
 
     // 마지막 안전망 - 예상 못 한 예외(DB 제약 위반, Redis 연결 실패 등)는 원인을 로그로만 남기고 내부 정보는 응답에 넣지 않음

@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // "제보 1건당 마커 1개"를 코드(PENDING 검사·@Version)가 아니라 DB 제약으로도 보장하는지 확인.
@@ -40,6 +41,8 @@ class MarkerReportUniqueTest {
 
         assertThatThrownBy(() -> markerRepository.saveAndFlush(Marker.from(report)))
                 .isInstanceOf(DataIntegrityViolationException.class)
-                .hasMessageContaining("uk_markers_report_id");
+                // GlobalExceptionHandler가 409로 가르는 기준(가장 안쪽 원인 메시지의 제약 이름)이 실제 MySQL 예외에도 들어 있는지
+                .satisfies(e -> assertThat(((DataIntegrityViolationException) e).getMostSpecificCause().getMessage())
+                        .contains("uk_markers_report_id"));
     }
 }
