@@ -4,7 +4,7 @@
 
 ## 기본 전제 — 단위 테스트는 진짜 DB/Redis를 안 건드림
 
-`@Mock`으로 만든 객체는 완전히 가짜(fake) 객체다. `given(...).willReturn(...)`으로 직접 지정한 상황만 재현할 뿐, 실제 MySQL/Redis에 뭐가 들어있는지와는 전혀 무관하게 동작한다. "진짜 DB까지 포함해서" 확인하고 싶으면 `@SpringBootTest` 기반의 통합 테스트를 별도로 만들어야 한다. 이 프로젝트에서 실제 DB 데이터를 검증하는 통합 테스트는 `MarkerRadiusQueryTest`, `ReportApproveConcurrencyTest` 두 개다. `SecurityConfigTest`는 스프링 전체를 띄우지만 서비스는 `@MockBean`으로 바꿔서 DB 데이터는 검증하지 않고 보안 규칙·응답 형식만 확인한다 (아래 "MockMvc로 접근 규칙 테스트" 참고).
+`@Mock`으로 만든 객체는 완전히 가짜(fake) 객체다. `given(...).willReturn(...)`으로 직접 지정한 상황만 재현할 뿐, 실제 MySQL/Redis에 뭐가 들어있는지와는 전혀 무관하게 동작한다. "진짜 DB까지 포함해서" 확인하고 싶으면 `@SpringBootTest` 기반의 통합 테스트를 별도로 만들어야 한다. 이 프로젝트에서 실제 DB 데이터를 검증하는 통합 테스트는 `MarkerRadiusQueryTest`, `ReportApproveConcurrencyTest`, `MarkerReportUniqueTest` 세 개다. `SecurityConfigTest`는 스프링 전체를 띄우지만 서비스는 `@MockBean`으로 바꿔서 DB 데이터는 검증하지 않고 보안 규칙·응답 형식만 확인한다 (아래 "MockMvc로 접근 규칙 테스트" 참고).
 
 ## 클래스 준비
 
@@ -110,10 +110,11 @@ void signUpUser_success() {
 | `JwtAuthFilterTest` | 6 | 단위 (Mockito) | 토큰이 유효할 때만 SecurityContext에 사용자 등록 |
 | `MarkerServiceTest` | 2 | 단위 (Mockito) | 없는 마커 조회 시 `NoSuchElementException`(404), 반경 조회 사각형 범위 계산 |
 | `ReportServiceTest` | 3 | 단위 (Mockito) | 승인 시 Marker 저장, 거절 시 저장 안 함, 재승인 차단 |
-| `GlobalExceptionHandlerTest` | 8 | 단위 (standalone MockMvc) | 예외별 JSON 에러 응답 — 400·404·409, 반경 조회 파라미터 오류 |
+| `GlobalExceptionHandlerTest` | 10 | 단위 (standalone MockMvc) | 예외별 JSON 에러 응답 — 400·404·409, 반경 조회 파라미터 오류, 마커 중복 409·다른 제약 위반 500 |
 | `SecurityConfigTest` | 9 | 스프링 + Mock 서비스 (MockMvc) | URL별 접근 규칙 — 공개 / 401 / 403 / 통과, 세미콜론 주소 우회 차단, 범위 밖 좌표 제보 400 |
 | `MarkerRadiusQueryTest` | 3 | DB 통합 (실제 MySQL) | 반경 조회 포함·제외, 사각형 모서리 제외, 정북·정동 경계 포함 |
-| `ReportApproveConcurrencyTest` | 1 | DB 통합 (실제 MySQL, 멀티스레드) | 동시 승인 10건 → 성공 1·실패 9·마커 1개 |
+| `ReportApproveConcurrencyTest` | 2 | DB 통합 (실제 MySQL, 멀티스레드) | 동시 승인 10건 → 성공 1·실패 9·마커 1개, 승인·거절 동시 20회 → 하나만 성공·상태와 마커 일치 |
+| `MarkerReportUniqueTest` | 1 | DB 통합 (실제 MySQL) | 같은 제보로 마커 두 번 저장 시 UNIQUE 제약으로 거부 |
 | `SafetyparisApiApplicationTests` | 1 | 스프링 (컨텍스트 로딩) | 애플리케이션 컨텍스트가 뜨는지 |
 
 `@SpringBootTest` 테스트(스프링 + Mock 서비스, DB 통합, 컨텍스트 로딩)는 스프링을 실제로 띄우기 때문에 **MySQL/Redis가 켜져 있어야 통과**한다 (DB 연결 실패 시 `Unable to determine Dialect` 에러).

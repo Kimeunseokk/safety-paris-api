@@ -54,7 +54,7 @@
 | ⚡ 성능 | 관리자 대기 목록 N+1 쿼리 개선 | 요청당 SQL **13회 → 2회** |
 | 🗺 위치 | 전체 마커 목록 → 지정한 위치(lat, lng) 기준 반경 내 조회 | 마커 10만 건에서 3km SQL 조회 **72ms → 1.2ms** (인덱스 범위 스캔, API 평균 응답은 10.1ms), 사각형 필터 + `ST_Distance_Sphere` 2단계 |
 | 🔒 동시성 | 같은 제보 동시 승인 시 마커 중복 → `@Version` 낙관적 락 | 동시 승인 10건에서 마커 **10개 → 1개**, 충돌은 409 |
-| ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **50개** |
+| ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **54개** |
 | 🚀 배포 | GitHub Actions → GHCR → EC2 자동 배포 | 1GB 서버 제약에 맞춰 빌드와 실행 분리 |
 
 <br>
@@ -161,7 +161,7 @@ flowchart LR
 |---|---|
 | **Report와 Marker 테이블 분리** | 지도 조회는 승인된 데이터만 담긴 `markers`만 읽어, 승인 전 제보가 실수로 노출될 여지를 구조적으로 없앰 |
 | **승인은 하나의 트랜잭션** | 상태 변경(`APPROVED`)과 Marker 생성을 묶어 어긋난 데이터가 생기지 않게 함 |
-| **중복 승인 방지** | 순서대로 들어온 중복은 `Report.approve()`/`reject()`의 `PENDING` 검사가 막고(400), 동시에 들어와 둘 다 `PENDING`을 읽은 중복은 `@Version` 낙관적 락이 막음(커밋 시 충돌 → 409, 마커 INSERT 롤백). `PENDING` 검사만으로는 동시 요청을 못 막는다는 것을 재현으로 확인([트러블슈팅 7](#-트러블슈팅)) |
+| **중복 승인 방지** | 세 겹으로 막음: ① 순서대로 들어온 중복은 `Report.approve()`/`reject()`의 `PENDING` 검사(400) ② 동시에 들어와 둘 다 `PENDING`을 읽은 요청은 `@Version` 낙관적 락(409, 마커 INSERT 롤백) ③ 그래도 같은 제보로 마커가 두 번 들어가면 `markers.report_id` UNIQUE 제약(409). UNIQUE는 "마커 2개"만 막고 **승인·거절이 동시에 들어와 "거절됐는데 마커가 있는" 상태**는 못 막아 `@Version`을 유지(`@Version`을 빼고 돌리면 실제로 이 상태가 됨을 테스트로 확인). `PENDING` 검사만으로는 동시 요청을 못 막는다는 것을 재현으로 확인([트러블슈팅 7](#-트러블슈팅)) |
 | **로그인 필수 제보** | 익명 대신 작성자를 남겨 장난성 제보를 추적 (장난성 제보는 관리자 거절로 처리) |
 | **마커 목록 캐싱 → 반경 조회로 바꾸며 제거** | 전체 목록일 때는 모두가 같은 결과를 조회하고 승인 때만 바뀌어 `@Cacheable`/`@CacheEvict`로 캐싱([성능 개선](#-성능-개선)). 반경 조회로 바꾸면서 결과가 위치(`lat`, `lng`, `radius`)마다 달라져 같은 키가 다시 요청될 일이 거의 없어(적중률 ≈ 0) 제거하고, 인덱스로 조회 자체를 빠르게 함. Redis는 Refresh Token 저장에 계속 사용 |
 | **PostGIS 대신 MySQL로 반경 조회** | 서비스 범위가 파리 한 도시이고 필요한 기능은 "반경 내 점 찾기" 하나라 MySQL 8의 `ST_Distance_Sphere`로 충분. PostgreSQL로 바꾸면 DB 이전·Flyway 스크립트·1GB 서버의 운영 부담이 늘어 기존 MySQL에 인덱스만 추가 |
@@ -304,6 +304,10 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 - 락을 걸기 전에 **실패하는 재현 테스트**(`ReportApproveConcurrencyTest`)를 먼저 커밋하고, 수정 커밋에서 같은 테스트를 통과시킴 ([#7](https://github.com/Kimeunseokk/safety-paris-api/pull/7))
 - **배운 점**: 한 요청 안에서 맞는 검사도 동시 요청에서는 깨질 수 있음. "확인 후 변경"하는 로직은 동시에 들어오는 경우를 따로 검증해야 함
 
+**이후: DB 제약 추가** — `markers`에 어느 제보에서 나온 마커인지 연결하는 컬럼이 없어, "제보 1건당 마커 1개"를 승인 코드 한 곳(`PENDING` 검사·`@Version`)만 지키고 있었습니다. 승인을 거치지 않는 경로가 생기면 DB가 중복을 막지 못해, Flyway `V5`로 `markers.report_id`(NOT NULL) + UNIQUE + FK를 추가했습니다 ([#9](https://github.com/Kimeunseokk/safety-paris-api/pull/9)).
+- 추가 직후 동시 승인에서 늦은 요청이 409가 아닌 **DB 데드락(500)**으로 실패: 마커 INSERT는 `save()` 즉시(IDENTITY), 제보 UPDATE는 커밋 직전에 실행돼 새 FK·UNIQUE 락이 엇갈림 → 승인 시 제보 UPDATE를 먼저 `flush`해 늦은 요청이 INSERT 전에 낙관적 락 충돌(409)로 끝나도록 순서를 바꿈
+- UNIQUE 위반은 `uk_markers_report_id`일 때만 409로 응답하고, 그 밖의 제약 위반(NOT NULL·FK 등)은 버그가 숨지 않도록 500 유지
+
 </details>
 
 <br>
@@ -388,7 +392,7 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 
 ## 🧪 테스트
 
-단위 테스트 + MockMvc·DB 통합 테스트 **50개**, push마다 GitHub Actions에서 자동 실행됩니다. 자세한 작성 방식은 [`TESTING.md`](TESTING.md) 참고.
+단위 테스트 + MockMvc·DB 통합 테스트 **54개**, push마다 GitHub Actions에서 자동 실행됩니다. 자세한 작성 방식은 [`TESTING.md`](TESTING.md) 참고.
 
 | 테스트 | 확인하는 것 |
 |---|---|
@@ -396,11 +400,12 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 | `JwtTokenProviderTest` | 토큰 생성·검증·만료, 다른 종류(access/refresh) 토큰 거절 |
 | `JwtAuthFilterTest` | 유효한 토큰일 때만 SecurityContext에 사용자·권한 등록 |
 | `ReportServiceTest` | 승인 시 Marker 저장, 거절 시 저장 안 함, 재승인 차단 |
-| `ReportApproveConcurrencyTest` | 실제 MySQL로 같은 제보를 10개 스레드가 동시에 승인 → 성공 1·실패 9(낙관적 락 충돌 또는 `PENDING` 검사만 허용)·마커 1개 |
+| `ReportApproveConcurrencyTest` | 실제 MySQL로 ① 같은 제보를 10개 스레드가 동시에 승인 → 성공 1·실패 9(낙관적 락·`PENDING` 검사·UNIQUE 위반만 허용)·마커 1개 ② 승인·거절 동시 요청 20회 → 하나만 성공, 최종 상태와 마커 일치 |
+| `MarkerReportUniqueTest` | 실제 MySQL로 같은 제보로 마커를 두 번 저장하면 `uk_markers_report_id` 위반으로 거부 |
 | `MarkerServiceTest` | 없는 마커 조회 시 404, 반경 조회 사각형 범위 계산 |
 | `MarkerRadiusQueryTest` | 실제 MySQL로 반경 조회: 1/2.9km 포함·3.1/10km 제외, 사각형 모서리 제외, 정북·정동 2,998m 경계 포함 |
 | `SecurityConfigTest` | URL별 접근 규칙(공개/401/403/통과), 세미콜론 주소 우회 차단, 회원 조회 관리자 전용, 범위 밖 좌표 제보 400 |
-| `GlobalExceptionHandlerTest` | 예외별 JSON 에러 응답 (400·404·409, 검증 실패 메시지, 깨진 JSON, 반경 조회 파라미터 오류, 낙관적 락 충돌) |
+| `GlobalExceptionHandlerTest` | 예외별 JSON 에러 응답 (400·404·409, 검증 실패 메시지, 깨진 JSON, 반경 조회 파라미터 오류, 낙관적 락 충돌, 마커 중복 409·다른 제약 위반 500) |
 
 <br>
 
