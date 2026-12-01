@@ -43,12 +43,17 @@ public class ReportService {
 
     // 승인하기 - 상태 변경 후 Report 값을 복사한 Marker 저장(지도 노출)
     // 순서대로 들어온 중복 승인은 approve()의 PENDING 검사가 막고(400),
-    // 동시에 들어와 둘 다 PENDING을 읽은 경우는 Report의 @Version이 커밋 시 충돌로 막음(409, Marker INSERT도 롤백)
+    // 동시에 들어와 둘 다 PENDING을 읽은 경우는 Report의 @Version이 충돌로 막음(409),
+    // 그래도 마커가 두 번 들어가면 markers.report_id UNIQUE 제약이 마지막으로 막음
     @Transactional
     public AdminResponseDto approveReport(Long reportId) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new NoSuchElementException("존재하지 않는 제보입니다. id=" + reportId));
         report.approve();
+        // 버전 검사 UPDATE를 마커 INSERT보다 먼저 실행 - 마커 id가 IDENTITY라 save() 즉시 INSERT되는데,
+        // UPDATE가 커밋 때까지 밀리면 늦은 요청의 INSERT(FK 검사로 reports 행 S 락)와 먼저 온 요청의 UPDATE(X 락)가
+        // 서로 기다려 데드락(500)이 됨. 먼저 UPDATE하면 늦은 요청은 INSERT 전에 낙관적 락 충돌(409)로 끝남
+        reportRepository.flush();
         markerRepository.save(Marker.from(report));
         return new AdminResponseDto(report);
     }

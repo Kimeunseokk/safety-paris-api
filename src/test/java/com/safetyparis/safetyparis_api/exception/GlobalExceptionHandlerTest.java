@@ -10,11 +10,13 @@ import com.safetyparis.safetyparis_api.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.NoSuchElementException;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -81,6 +83,30 @@ class GlobalExceptionHandlerTest {
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.message").value("이미 다른 요청이 처리한 제보입니다."));
+    }
+
+    @Test
+    @DisplayName("마커 중복(uk_markers_report_id 위반) - 409 + JSON 메시지 (이전엔 500)")
+    void markerReportDuplicate_409_json() throws Exception {
+        // MySQL이 실제로 주는 형식의 원인 메시지 (MarkerReportUniqueTest에서 실제 DB로 확인한 제약 이름)
+        given(reportService.approveReport(1L)).willThrow(new DataIntegrityViolationException("could not execute statement",
+                new SQLIntegrityConstraintViolationException("Duplicate entry '1' for key 'markers.uk_markers_report_id'")));
+
+        mockMvc.perform(patch("/api/admin/reports/1/approve"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.message").value("이미 다른 요청이 처리한 제보입니다."));
+    }
+
+    @Test
+    @DisplayName("그 밖의 DB 제약 위반(NOT NULL 등) - 409로 덮지 않고 500 (코드 버그가 숨지 않도록)")
+    void otherConstraintViolation_500() throws Exception {
+        given(reportService.approveReport(1L)).willThrow(new DataIntegrityViolationException("could not execute statement",
+                new SQLIntegrityConstraintViolationException("Column 'report_id' cannot be null")));
+
+        mockMvc.perform(patch("/api/admin/reports/1/approve"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value("서버 오류가 발생했습니다."));
     }
 
     @Test

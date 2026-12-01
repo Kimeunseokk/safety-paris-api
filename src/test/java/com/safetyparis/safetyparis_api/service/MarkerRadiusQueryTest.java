@@ -2,7 +2,12 @@ package com.safetyparis.safetyparis_api.service;
 
 import com.safetyparis.safetyparis_api.dto.MarkerListResponseDto;
 import com.safetyparis.safetyparis_api.entity.Marker;
+import com.safetyparis.safetyparis_api.entity.Report;
+import com.safetyparis.safetyparis_api.entity.User;
 import com.safetyparis.safetyparis_api.repository.MarkerRepository;
+import com.safetyparis.safetyparis_api.repository.ReportRepository;
+import com.safetyparis.safetyparis_api.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,6 +35,16 @@ class MarkerRadiusQueryTest {
     @Autowired MarkerService markerService;
     @Autowired MarkerRepository markerRepository;
     @Autowired JdbcTemplate jdbcTemplate;
+    @Autowired ReportRepository reportRepository;
+    @Autowired UserRepository userRepository;
+
+    private User user;
+
+    @BeforeEach
+    void setUp() {
+        user = userRepository.save(User.builder()
+                .email("radius-test-" + UUID.randomUUID() + "@test.com").password("pw").nickname("tester").build());
+    }
 
     private Long north(double meters) {
         return save(LAT + meters / M_PER_DEG, LNG);
@@ -38,9 +54,11 @@ class MarkerRadiusQueryTest {
         return save(LAT, LNG + meters / (M_PER_DEG * Math.cos(Math.toRadians(LAT))));
     }
 
+    // 마커는 제보 1건당 1개(report_id NOT NULL·UNIQUE)라 마커마다 같은 좌표의 제보를 먼저 만들고 승인 경로(Marker.from)로 생성
     private Long save(double lat, double lng) {
-        return markerRepository.saveAndFlush(Marker.builder().latitude(lat).longitude(lng)
-                .locationDescription("반경 테스트").storyContent("반경 테스트").build()).getId();
+        Report report = reportRepository.save(Report.builder().user(user).latitude(lat).longitude(lng)
+                .locationDescription("반경 테스트").storyContent("반경 테스트").build());
+        return markerRepository.saveAndFlush(Marker.from(report)).getId();
     }
 
     private List<Long> findIds(int radius) {
