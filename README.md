@@ -51,8 +51,8 @@
 | 구분 | 내용 | 결과 |
 |---|---|---|
 | 🔐 보안 | 인증·인가 취약점 3건 재현 및 수정 | 관리자 경로 우회 · Refresh Token 오용 · IDOR 차단 |
-| ⚡ 성능 | 관리자 대기 목록 N+1 쿼리 개선 | 요청당 SQL **13회 → 2회** |
-| 🗺 위치 | 전체 마커 목록 → 지정한 위치(lat, lng) 기준 반경 내 조회 | 마커 10만 건에서 3km SQL 조회 **72ms → 1.2ms** (인덱스 범위 스캔, API 평균 응답은 10.1ms), 사각형 필터 + `ST_Distance_Sphere` 2단계 |
+| ⚡ 성능 | 관리자 대기 목록 N+1 쿼리 개선 | 요청당 SQL **13회 → 2회** ([측정](perf/results/2026-10-22-admin-pending-n-plus-1.md)) |
+| 🗺 위치 | 전체 마커 목록 → 지정한 위치(lat, lng) 기준 반경 내 조회 | 마커 10만 건에서 3km SQL 조회 **72ms → 1.2ms** (인덱스 범위 스캔, API 평균 응답은 10.1ms, 균등 분포 기준 [측정](perf/results/2026-11-29-radius-index-uniform.md)), 사각형 필터 + `ST_Distance_Sphere` 2단계 |
 | 🔒 동시성 | 같은 제보 동시 승인 시 마커 중복 → `@Version` 낙관적 락 | 동시 승인 10건에서 마커 **10개 → 1개**, 충돌은 409 |
 | ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **54개** |
 | 🚀 배포 | GitHub Actions → GHCR → EC2 자동 배포 | 1GB 서버 제약에 맞춰 빌드와 실행 분리 |
@@ -319,6 +319,8 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 <summary><b>반경 조회 측정: 마커 10만 건에서 3km SQL 조회 72ms → 1.2ms (인덱스 범위 스캔)</b></summary>
 <br>
 
+> 출처: [perf/results/2026-11-29-radius-index-uniform.md](perf/results/2026-11-29-radius-index-uniform.md) (균등 분포 기준. 실제 통계 기반 분포에서는 [2026-12-02 측정](perf/results/2026-12-02-radius-stat-based.md) 참고)
+
 **측정 조건**: 로컬, Docker MySQL, 마커 10만 건을 일드프랑스 범위(위도 48.12~49.24, 경도 1.45~3.56)에 고르게 분포, 기준점 (48.8566, 2.3522). SQL은 `EXPLAIN ANALYZE`로 쿼리마다 3회 실행해 1회차를 버리고 2·3회차 값을 사용
 
 **SQL 실행 시간 (반경 3km, `EXPLAIN ANALYZE`)**
@@ -358,7 +360,7 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
   - `EAGER`는 목록 조회에서 같은 문제가 생기고 제보를 조회하는 모든 곳에 적용되어 제외
   - 캐시는 대기 목록이 제보·승인·거절 때마다 바뀌고 관리자만 호출해 효과가 적어 제외
 
-**측정** (로컬, 서로 다른 작성자의 PENDING 제보 11건, Hibernate SQL 로그)
+**측정** (로컬, 서로 다른 작성자의 PENDING 제보 11건, Hibernate SQL 로그) — 출처: [perf/results/2026-10-22-admin-pending-n-plus-1.md](perf/results/2026-10-22-admin-pending-n-plus-1.md)
 
 | 쿼리 | 수정 전 | 수정 후 |
 |---|---|---|
@@ -375,7 +377,7 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 
 마커 목록은 모든 사용자가 지도를 열 때마다 조회하지만, 관리자 승인 때만 바뀝니다. 수정·삭제 API도 없어 캐시를 비워야 하는 시점이 승인 하나뿐이라 `@Cacheable("markers")`로 캐싱하고, 승인 시 `@CacheEvict(allEntries = true)`로 무효화했습니다.
 
-**측정** (로컬, 마커 1,000개, ApacheBench, 워밍업 100건 후 요청 1,000건(동시 1)씩 3회 평균)
+**측정** (로컬, 마커 1,000개, ApacheBench, 워밍업 100건 후 요청 1,000건(동시 1)씩 3회 평균) — 출처: [perf/results/2026-11-06-marker-list-redis-cache.md](perf/results/2026-11-06-marker-list-redis-cache.md)
 
 | | 캐싱 전 | 캐싱 후 |
 |---|---|---|
