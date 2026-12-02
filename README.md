@@ -71,6 +71,7 @@
 - [로컬 실행](#-로컬-실행)
 - [API 명세](#-api-명세)
 - [향후 개선](#-향후-개선)
+- [데이터 출처](#-데이터-출처)
 
 <br>
 
@@ -532,3 +533,16 @@ Refresh Token은 서명 검증뿐 아니라 Redis에 저장된 값과 완전히 
   - 현재 이미 처리된 제보: 순서대로 들어온 중복은 400(`PENDING` 검사), 동시에 들어온 중복만 409(낙관적 락)
 - [ ] 제보 남용 방지를 위한 Rate Limiting
 - [ ] N+1 쿼리 수를 고정하는 회귀 테스트
+
+<br>
+
+## 📚 데이터 출처
+
+성능 측정용 데이터는 실제 공개 통계에 맞춰 만들었습니다. 무엇이 실제 통계이고 무엇이 가정인지, 원본에서 거른 조건은 [`perf/README.md`](perf/README.md)에 있습니다.
+
+| 데이터 | 출처 | 라이선스 |
+|---|---|---|
+| 파리 구별 "신체 접촉 없는 절도" 건수 (2016~2025년, 단위: 진술을 받은 피해자 수) | 프랑스 내무부 통계국(SSMSI), [data.gouv.fr](https://www.data.gouv.fr/datasets/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales), 2026-07-09 갱신 | Licence Ouverte 2.0 |
+| 역별 2024년 검표 수 | Île-de-France Mobilités, [Historique des données de validation sur le réseau ferré](https://data.iledefrance-mobilites.fr/explore/dataset/histo-validations-reseau-ferre/) | ODbL ([`perf/data/README.md`](perf/data/README.md)) |
+| 역 위치·소속 구 | Île-de-France Mobilités, [Référentiel des arrêts : Zones d'arrêts](https://data.iledefrance-mobilites.fr/explore/dataset/zones-d-arrets/), 2026-12-01 갱신 | Licence Ouverte 2.0 |
+
