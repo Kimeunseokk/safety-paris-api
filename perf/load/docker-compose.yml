@@ -1,0 +1,79 @@
+# 부하 측정용 구성 - 운영 docker-compose.yml과 분리 (측정 기록: perf/results/*-load-baseline.md)
+#   docker compose -f perf/load/docker-compose.yml up -d --build
+#
+# 측정 대상(app·mysql·redis)은 운영 EC2(2 vCPU, 메모리 1GB)와 비슷하게 묶는다.
+#   CPU: 세 컨테이너를 같은 2개 코어(cpuset 0,1)에 고정 → EC2처럼 2 CPU를 셋이 나눠 씀
+#   메모리: app 512m + mysql 448m + redis 64m = 1,024m (swap 없음: memswap_limit = mem_limit)
+# 모니터링(prometheus·grafana)은 다른 코어(2~5)에서 돌려 측정 대상의 CPU를 쓰지 않게 한다.
+name: safetyparis-perf
+
+services:
+  mysql:
+    image: mysql:8.0                       # 운영 compose와 같은 이미지
+    environment:
+      MYSQL_ROOT_PASSWORD: perf            # 측정용 일회성 DB 비밀번호
+      MYSQL_DATABASE: safetyparis
+    volumes:
+      - perf-mysql-data:/var/lib/mysql     # 개발 DB와 분리된 측정 전용 볼륨
+    cpuset: "0,1"
+    mem_limit: 448m
+    memswap_limit: 448m
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pperf"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7
+    cpuset: "0,1"
+    mem_limit: 64m
+    memswap_limit: 64m
+
+  app:
+    build: ../..
+    image: safetyparis-api:perf
+    ports:
+      - "127.0.0.1:18080:8080"             # 측정 요청 (호스트의 k6가 보냄)
+    environment:
+      # prod: 운영과 같은 설정(validate + Flyway, show-sql 꺼짐) / perf: 지표 포트 8081 (컨테이너 안에서만)
+      SPRING_PROFILES_ACTIVE: ${PERF_PROFILES:-prod,perf}
+      TZ: Asia/Seoul
+      DB_URL: jdbc:mysql://mysql:3306/safetyparis?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      DB_USERNAME: root
+      DB_PASSWORD: perf
+      REDIS_HOST: redis
+      JWT_SECRET_KEY: cGVyZi1vbmx5LWR1bW15LWtleS1ub3QtYS1zZWNyZXQtcGVyZi1vbmx5LWR1bW15LWtleS1ub3QtYS1zZWNyZXQ=  # 측정 전용 더미 키
+    cpuset: "0,1"
+    mem_limit: 512m
+    memswap_limit: 512m
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - perf-prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    cpuset: "2,3"
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"    # 로컬(127.0.0.1)에서만 여는 측정용이라 로그인 생략
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    cpuset: "4,5"
+
+volumes:
+  perf-mysql-data:
+  perf-prometheus-data:

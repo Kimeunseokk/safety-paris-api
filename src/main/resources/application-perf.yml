@@ -1,0 +1,21 @@
+# 부하 측정용 (perf/load/docker-compose.yml에서 prod와 함께 사용: SPRING_PROFILES_ACTIVE=prod,perf)
+# 지표는 앱 포트(8080)가 아닌 별도 포트로 열어, 스크랩이 측정 대상 톰캣 스레드를 쓰지 않게 함
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: prometheus
+        exclude: ""
+  metrics:
+    distribution:
+      # 응답 시간 분포(p95 등)를 Prometheus에서 계산할 수 있게 히스토그램 버킷을 내보냄
+      percentiles-histogram:
+        http.server.requests: true
+
+# 톰캣 스레드 지표(tomcat.threads.busy 등)는 MBean 등록을 켜야 나옴 - 스레드 수 같은 동작 설정은 바꾸지 않음
+server:
+  tomcat:
+    mbeanregistry:
+      enabled: true

@@ -147,4 +147,15 @@ class SecurityConfigTest {
 
         verify(userService).getUser(1L); // USER 요청은 서비스까지 오지 않고 ADMIN 요청 한 번만 도달
     }
+
+    @Test
+    @DisplayName("Actuator - perf 프로필이 아니면 노출되지 않음: 비로그인 401, 로그인해도(ADMIN 포함) 404")
+    void actuator_notExposedOutsidePerf() throws Exception {
+        for (String path : List.of("/actuator", "/actuator/prometheus", "/actuator/health", "/actuator/env")) {
+            mockMvc.perform(get(path))
+                    .andExpect(status().isUnauthorized());
+            mockMvc.perform(get(path).with(loginAs("admin@test.com", "ADMIN")))
+                    .andExpect(status().isNotFound());
+        }
+    }
 }

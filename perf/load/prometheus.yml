@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: safetyparis-api
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["app:8081"]              # perf 프로필의 지표 포트 (호스트에 공개하지 않음)
