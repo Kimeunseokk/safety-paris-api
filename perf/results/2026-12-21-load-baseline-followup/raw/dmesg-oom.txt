@@ -1,0 +1,3 @@
+[   64.652471] VM Thread invoked oom-killer: gfp_mask=0xcc0(GFP_KERNEL), order=0, oom_score_adj=0
+[   64.654507] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=0ba358246e7ae14cb4254b9d7e2589b13c765af69f9aa91e8153a143c8cf34fb,mems_allowed=0,oom_memcg=/docker/0ba358246e7ae14cb4254b9d7e2589b13c765af69f9aa91e8153a143c8cf34fb,task_memcg=/docker/0ba358246e7ae14cb4254b9d7e2589b13c765af69f9aa91e8153a143c8cf34fb,task=java,pid=2570,uid=0
+[   64.654616] Memory cgroup out of memory: Killed process 2570 (java) total-vm:5011240kB, anon-rss:521036kB, file-rss:22240kB, shmem-rss:0kB, UID:0 pgtables:1420kB oom_score_adj:0

@@ -39,6 +39,8 @@ services:
       # prod: 운영과 같은 설정(validate + Flyway, show-sql 꺼짐) / perf: 지표 포트 8081 (컨테이너 안에서만)
       SPRING_PROFILES_ACTIVE: ${PERF_PROFILES:-prod,perf}
       TZ: Asia/Seoul
+      # JVM 옵션 (기본은 비움 = 기준 측정과 같은 JVM 자동값). 예: PERF_JAVA_OPTS=-Xmx256m
+      JAVA_TOOL_OPTIONS: ${PERF_JAVA_OPTS:-}
       DB_URL: jdbc:mysql://mysql:3306/safetyparis?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
       DB_USERNAME: root
       DB_PASSWORD: perf

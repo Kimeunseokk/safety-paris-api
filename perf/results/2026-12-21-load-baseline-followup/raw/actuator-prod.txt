@@ -1,0 +1,36 @@
+# 2026-12-21 14:58:24 SPRING_PROFILES_ACTIVE=prod, image 6594588e2493 (커밋 e065f46과 같은 코드)
+# 로그인(USER) 토큰 길이: 223
+$ curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/actuator
+401
+$ curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer <USER 토큰>' http://localhost:18080/actuator
+404
+$ curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/actuator/prometheus
+401
+$ curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer <USER 토큰>' http://localhost:18080/actuator/prometheus
+404
+$ curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/actuator/health
+401
+$ curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer <USER 토큰>' http://localhost:18080/actuator/health
+404
+$ curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/actuator/env
+401
+$ curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer <USER 토큰>' http://localhost:18080/actuator/env
+404
+$ curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/actuator/heapdump
+401
+$ curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer <USER 토큰>' http://localhost:18080/actuator/heapdump
+404
+$ curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/actuator/metrics
+401
+$ curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer <USER 토큰>' http://localhost:18080/actuator/metrics
+404
+$ curl -s -i http://localhost:18080/actuator/prometheus | head -1
+HTTP/1.1 401 
+$ curl -s -i -H 'Authorization: Bearer <USER 토큰>' http://localhost:18080/actuator/prometheus | head -1
+HTTP/1.1 404 
+# 지표 포트 8081 (같은 compose 네트워크 안에서, redis 컨테이너의 bash /dev/tcp로 연결 시도)
+refused
+bash: connect: Connection refused
+bash: line 1: /dev/tcp/app/8081: Connection refused
+# 호스트에 공개된 포트 (app)
+8080/tcp -> 127.0.0.1:18080
