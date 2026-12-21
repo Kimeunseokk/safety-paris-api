@@ -1,6 +1,7 @@
 package com.safetyparis.safetyparis_api.service;
 
 import com.safetyparis.safetyparis_api.dto.MarkerListResponseDto;
+import com.safetyparis.safetyparis_api.dto.MarkerRadiusResponseDto;
 import com.safetyparis.safetyparis_api.entity.Marker;
 import com.safetyparis.safetyparis_api.entity.Report;
 import com.safetyparis.safetyparis_api.entity.User;
@@ -62,7 +63,7 @@ class MarkerRadiusQueryTest {
     }
 
     private List<Long> findIds(int radius) {
-        return markerService.getMarkersWithinRadius(LAT, LNG, radius).stream()
+        return markerService.getMarkersWithinRadius(LAT, LNG, radius).markers().stream()
                 .map(MarkerListResponseDto::getId).toList();
     }
 
@@ -99,5 +100,46 @@ class MarkerRadiusQueryTest {
         }
 
         assertThat(findIds(3_000)).contains(north, east);
+    }
+
+    // 아래 두 테스트는 다른 데이터가 섞이지 않도록 남태평양 한가운데(마커가 있을 수 없는 곳)를 기준점으로 씀
+    private static final double SEA_LAT = -45.0;
+    private static final double SEA_LNG = -150.0;
+
+    // 기준점에서 i×5m(i = 1…n) 떨어진 마커 n개를 만들고, 가까운 순 id 목록을 돌려줌
+    // ORDER BY 없이도 우연히 가까운 순으로 읽히지 않게 두 가지를 섞음:
+    //  - 먼 것부터 저장 → PK 순으로 읽으면 먼 마커가 앞에 옴
+    //  - 홀수 번째는 남쪽, 짝수 번째는 북쪽 → (latitude, longitude) 인덱스 순으로 읽으면 가장 먼 남쪽 마커가 앞에 옴
+    private List<Long> saveAroundSea(int n) {
+        Long[] byDistance = new Long[n];
+        for (int i = n; i >= 1; i--) {
+            int direction = (i % 2 == 1) ? -1 : 1;
+            byDistance[i - 1] = save(SEA_LAT + direction * i * 5 / M_PER_DEG, SEA_LNG);
+        }
+        return List.of(byDistance);
+    }
+
+    @Test
+    @DisplayName("상한 - 반경 안 마커가 상한(500) 이하면 전부 돌려주고 truncated=false")
+    void underCap_returnsAll_notTruncated() {
+        List<Long> saved = saveAroundSea(3);
+
+        MarkerRadiusResponseDto res = markerService.getMarkersWithinRadius(SEA_LAT, SEA_LNG, 3_000);
+
+        assertThat(res.markers()).extracting(MarkerListResponseDto::getId).containsExactlyElementsOf(saved);
+        assertThat(res.truncated()).isFalse();
+    }
+
+    @Test
+    @DisplayName("상한 - 상한보다 1건 많으면 가까운 순으로 상한만큼만 돌려주고 truncated=true (가장 먼 마커가 빠짐)")
+    void overCapByOne_returnsNearest_truncated() {
+        List<Long> saved = saveAroundSea(MarkerService.MAX_RESULTS + 1); // 5m ~ 2,505m, 모두 3km 안. 가장 먼 501번째는 남쪽 끝
+
+        MarkerRadiusResponseDto res = markerService.getMarkersWithinRadius(SEA_LAT, SEA_LNG, 3_000);
+
+        assertThat(res.truncated()).isTrue();
+        assertThat(res.markers()).extracting(MarkerListResponseDto::getId)
+                .containsExactlyElementsOf(saved.subList(0, MarkerService.MAX_RESULTS)) // 가까운 순 그대로
+                .doesNotContain(saved.get(MarkerService.MAX_RESULTS));                 // 가장 먼 2,505m 마커 제외
     }
 }

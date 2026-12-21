@@ -51,6 +51,7 @@ class MarkerServiceTest {
                 doubleThat(v -> Math.abs(v - (60 - dLat)) < 1e-7),
                 doubleThat(v -> Math.abs(v - (60 + dLat)) < 1e-7),
                 doubleThat(v -> Math.abs(v - (10 - dLng)) < 1e-7),
-                doubleThat(v -> Math.abs(v - (10 + dLng)) < 1e-7));
+                doubleThat(v -> Math.abs(v - (10 + dLng)) < 1e-7),
+                eq(501)); // 상한(500)보다 1건 더 요청해 잘렸는지 판단
     }
 }
