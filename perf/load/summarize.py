@@ -52,6 +52,7 @@ def summarize(folder, name):
     # 단계 구간은 k6 일정으로 정함: 시작 + 워밍업 30초 + 단계마다 60초
     # (CSV의 시각은 요청이 끝난 시각이라, 응답이 느리면 다음 단계 안으로 넘어가 구간이 늘어남)
     start = int(datetime.datetime.strptime(open(f'{folder}/{name}.start').read().strip(), '%Y-%m-%d %H:%M:%S').timestamp())
+    end = int(datetime.datetime.strptime(open(f'{folder}/{name}.end').read().strip(), '%Y-%m-%d %H:%M:%S').timestamp())
     stages = sorted((s for s in ts if s.isdigit()), key=int)
     windows = {'warmup': (start, start + 30)}
     windows.update({s: (start + 30 + 60 * i, start + 90 + 60 * i) for i, s in enumerate(stages)})
@@ -72,6 +73,8 @@ def summarize(folder, name):
         rec = {
             'run': name, 'stage': st, 'requests': n,
             'rps': round(n / 60, 2) if st.isdigit() else None,
+            # ABORT_ON_BREAK로 회차가 단계 중간에 멈췄으면 false (그 단계의 rps는 60초로 나눈 값이라 의미 없음)
+            'stage_complete': t1 <= end,
             'p50_ms': pct(dur[st], 50), 'p95_ms': pct(dur[st], 95), 'p99_ms': pct(dur[st], 99),
             'error_rate_pct': round(100 * nfail / n, 2), 'errors': dict(fail[st]),
             'avg_response_bytes': round(size[st] / n) if n else None,
