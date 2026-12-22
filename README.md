@@ -54,7 +54,7 @@
 | ⚡ 성능 | 관리자 대기 목록 N+1 쿼리 개선 | 요청당 SQL **13회 → 2회** ([측정](perf/results/2026-10-22-admin-pending-n-plus-1.md)) |
 | 🗺 위치 | 전체 마커 목록 → 지정한 위치(lat, lng) 기준 반경 내 조회 | 마커 10만 건에서 3km SQL 조회 **72ms → 1.2ms** (인덱스 범위 스캔, API 평균 응답은 10.1ms, 균등 분포 기준 [측정](perf/results/2026-11-29-radius-index-uniform.md)), 사각형 필터 + `ST_Distance_Sphere` 2단계 |
 | 🔒 동시성 | 같은 제보 동시 승인 시 마커 중복 → `@Version` 낙관적 락 | 동시 승인 10건에서 마커 **10개 → 1개**, 충돌은 409 |
-| ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **57개** |
+| ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **59개** |
 | 🚀 배포 | GitHub Actions → GHCR → EC2 자동 배포 | 1GB 서버 제약에 맞춰 빌드와 실행 분리 |
 
 <br>
@@ -91,7 +91,7 @@ sequenceDiagram
     A->>API: PATCH /api/admin/reports/{id}/approve
     API->>DB: Report → APPROVED, Marker 생성 (한 트랜잭션)
     U->>API: GET /api/markers?lat&lng&radius (지정한 위치 기준 지도 조회)
-    API->>DB: 사각형 BETWEEN(인덱스) → ST_Distance_Sphere로 원 밖 제거
+    API->>DB: 사각형 MBRIntersects(공간 인덱스) → ST_Distance_Sphere로 원 밖 제거
 ```
 
 | 도메인 | 설명 | 기능 |
@@ -148,7 +148,7 @@ flowchart LR
 |---|---|
 | Language / Framework | Java 21, Spring Boot 3.3.0, Spring Web, Spring Data JPA |
 | 보안 | Spring Security (JWT 인증 필터, URL별 접근 제어), JWT (jjwt), BCrypt |
-| DB / Cache | MySQL (반경 조회: 위도·경도 인덱스 + `ST_Distance_Sphere`), Redis (Refresh Token 저장), Flyway |
+| DB / Cache | MySQL (반경 조회: 공간 인덱스(R-tree) + `ST_Distance_Sphere`), Redis (Refresh Token 저장), Flyway |
 | 테스트 | JUnit 5, Mockito, AssertJ, MockMvc, spring-security-test |
 | 인프라 / 배포 | Docker, Docker Compose, AWS EC2, GitHub Actions (CI/CD), GHCR |
 | API 문서 | springdoc-openapi (Swagger UI) |
@@ -167,7 +167,7 @@ flowchart LR
 | **마커 목록 캐싱 → 반경 조회로 바꾸며 제거** | 전체 목록일 때는 모두가 같은 결과를 조회하고 승인 때만 바뀌어 `@Cacheable`/`@CacheEvict`로 캐싱([성능 개선](#-성능-개선)). 반경 조회로 바꾸면서 결과가 위치(`lat`, `lng`, `radius`)마다 달라져 같은 키가 다시 요청될 일이 거의 없어(적중률 ≈ 0) 제거하고, 인덱스로 조회 자체를 빠르게 함. Redis는 Refresh Token 저장에 계속 사용 |
 | **PostGIS 대신 MySQL로 반경 조회** | 서비스 범위가 파리 한 도시이고 필요한 기능은 "반경 내 점 찾기" 하나라 MySQL 8의 `ST_Distance_Sphere`로 충분. PostgreSQL로 바꾸면 DB 이전·Flyway 스크립트·1GB 서버의 운영 부담이 늘어 기존 MySQL에 인덱스만 추가 |
 | **위치 획득은 클라이언트 책임** | 서버는 좌표만 받아 조회. 현재 위치, 지도 중심, 검색한 장소 모두 같은 API로 처리하고, 위치 정보는 서버에 저장하지 않음 |
-| **반경 조회는 2단계 필터** | ① 원을 감싸는 사각형으로 `latitude/longitude BETWEEN` → `(latitude, longitude)` 인덱스로 후보만 읽음 ② 후보만 `ST_Distance_Sphere`로 실제 거리를 계산해 원 밖(사각형 모서리) 제거. 거리 함수만 쓰면 모든 행을 계산해야 해 인덱스를 못 탐 ([측정 결과](#-성능-개선)) |
+| **반경 조회는 2단계 필터** | ① 원을 감싸는 사각형과 겹치는 점만 `MBRIntersects`로 → 공간 인덱스(`location` = 위도·경도로 DB가 채우는 생성 컬럼, SRID 0)로 후보만 읽음. 처음엔 `BETWEEN` + `(latitude, longitude)` 인덱스였으나 위도 범위만 좁혀져 밀집 데이터에서 전체 스캔으로 바뀌어 교체. `MBRContains`는 경계선 위 점을 빼서 쓰지 않음 ② 후보만 `ST_Distance_Sphere`로 실제 거리를 계산해 원 밖(사각형 모서리) 제거. 거리 함수만 쓰면 모든 행을 계산해야 해 인덱스를 못 탐 ([측정 결과](#-성능-개선)) |
 | **사각형과 거리 함수의 지구 반지름 기준 통일** | 흔히 쓰는 근사값(위도 1도 = 111,320m)으로 사각형을 만들면 `ST_Distance_Sphere`의 기준(반지름 6,370,986m → 1도 ≈ 111,195m)보다 사각형이 작아져 동서남북 경계 근처(3km 조회 시 약 3.4m 폭) 마커가 누락될 수 있었음 → 같은 반지름 상수로 통일, 정북·정동 2,998m 마커가 조회되는 경계 테스트로 고정 |
 | **좌표는 입력 단계에서 범위 검증** | 반경 조회 파라미터와 제보 등록 좌표 모두 위도 -90~90, 경도 -180 초과~180 이하. `ST_Distance_Sphere`가 받는 범위와 같게 맞춰(경도 -180은 180과 같은 날짜변경선이라 MySQL이 거부), 범위 밖 좌표가 마커가 되어 조회 중 오류가 나지 않도록 저장 전에 400으로 차단 |
 | **관리자 계정은 DB에서 지정** | 일반 회원가입 후 DB에서 role 변경 → 회원가입으로 관리자가 될 수 없게 함 |
@@ -415,7 +415,7 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 
 ## 🧪 테스트
 
-단위 테스트 + MockMvc·DB 통합 테스트 **57개**, push마다 GitHub Actions에서 자동 실행됩니다. 자세한 작성 방식은 [`TESTING.md`](TESTING.md) 참고.
+단위 테스트 + MockMvc·DB 통합 테스트 **59개**, push마다 GitHub Actions에서 자동 실행됩니다. 자세한 작성 방식은 [`TESTING.md`](TESTING.md) 참고.
 
 | 테스트 | 확인하는 것 |
 |---|---|
@@ -426,7 +426,7 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 | `ReportApproveConcurrencyTest` | 실제 MySQL로 ① 같은 제보를 10개 스레드가 동시에 승인 → 성공 1·실패 9(낙관적 락·`PENDING` 검사·UNIQUE 위반만 허용)·마커 1개 ② 승인·거절 동시 요청 20회 → 하나만 성공, 최종 상태와 마커 일치 |
 | `MarkerReportUniqueTest` | 실제 MySQL로 같은 제보로 마커를 두 번 저장하면 `uk_markers_report_id` 위반으로 거부 |
 | `MarkerServiceTest` | 없는 마커 조회 시 404, 반경 조회 사각형 범위 계산 |
-| `MarkerRadiusQueryTest` | 실제 MySQL로 반경 조회: 1/2.9km 포함·3.1/10km 제외, 사각형 모서리 제외, 정북·정동 2,998m 경계 포함, 상한(500) 이하면 전부·초과하면 가까운 순 500건과 `truncated` |
+| `MarkerRadiusQueryTest` | 실제 MySQL로 반경 조회: 1/2.9km 포함·3.1/10km 제외, 사각형 모서리 제외, 정북·정동 2,998m 경계 포함, 상한(500) 이하면 전부·초과하면 가까운 순 500건과 `truncated`, 사각형 경계선 위 마커 포함, 위도 90도 조회 |
 | `SecurityConfigTest` | URL별 접근 규칙(공개/401/403/통과), 세미콜론 주소 우회 차단, 회원 조회 관리자 전용, 범위 밖 좌표 제보 400 |
 | `GlobalExceptionHandlerTest` | 예외별 JSON 에러 응답 (400·404·409, 검증 실패 메시지, 깨진 JSON, 반경 조회 파라미터 오류, 낙관적 락 충돌, 마커 중복 409·다른 제약 위반 500) |
 

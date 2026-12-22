@@ -102,6 +102,32 @@ class MarkerRadiusQueryTest {
         assertThat(findIds(3_000)).contains(north, east);
     }
 
+    @Test
+    @DisplayName("사각형 필터 - 사각형 경계선 위의 마커도 후보에 포함 (MBRIntersects는 BETWEEN처럼 경계 포함, MBRContains면 빠짐)")
+    void boxFilter_includesMarkerOnBoxEdge() {
+        // 1km 북쪽 마커의 위도를 사각형 북쪽 변으로 지정 → 마커가 정확히 경계선 위. 원(3km) 안이라 거리 조건은 통과
+        double markerLat = LAT + 1_000 / M_PER_DEG;
+        Long onEdge = save(markerLat, LNG);
+
+        List<Long> ids = markerRepository.findWithinRadius(LAT, LNG, 3_000,
+                        LAT - 0.01, markerLat, LNG - 0.01, LNG + 0.01, 10).stream()
+                .map(Marker::getId).toList();
+
+        assertThat(ids).contains(onEdge);
+    }
+
+    @Test
+    @DisplayName("위도 90도(북극) 조회 - 사각형이 위도 90도를 넘고 경도 폭이 매우 커져도 오류 없이 응답")
+    void northPole_respondsWithoutError() {
+        // 극점에서 1.1km 떨어진 마커 (위도 89.99도)
+        Long nearPole = save(89.99, 0.0);
+
+        MarkerRadiusResponseDto res = markerService.getMarkersWithinRadius(90.0, 0.0, 3_000);
+
+        assertThat(res.markers()).extracting(MarkerListResponseDto::getId).contains(nearPole);
+        assertThat(res.truncated()).isFalse();
+    }
+
     // 아래 두 테스트는 다른 데이터가 섞이지 않도록 남태평양 한가운데(마커가 있을 수 없는 곳)를 기준점으로 씀
     private static final double SEA_LAT = -45.0;
     private static final double SEA_LNG = -150.0;
