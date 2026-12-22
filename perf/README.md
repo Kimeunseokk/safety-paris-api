@@ -61,6 +61,7 @@
 
 | 날짜 | 측정 | 결과 파일 |
 |---|---|---|
+| 2026-12-21 | 반경 조회 결과 개수 상한(500건) 적용 후 재측정: A OOM 사라짐(① 느려짐, 7 VU), B 처리량 약 15% 증가, 새 병목 MySQL 전체 스캔 | [2026-12-21-load-result-cap.md](results/2026-12-21-load-result-cap.md) |
 | 2026-12-21 | 위 부하 측정 후속: prod `/actuator` 차단, 앱 멈춤 조건 재현, B 쿼리 실행 계획, 힙 256MB | [2026-12-21-load-baseline-followup.md](results/2026-12-21-load-baseline-followup.md) |
 | 2026-12-20 | 이 데이터로 2코어·1GB 제한 부하 측정 (밀집 3km / 무작위 역 1km, 동시 사용자 1~200) | [2026-12-20-load-baseline.md](results/2026-12-20-load-baseline.md) |
 | 2026-12-02 | 이 데이터로 반경 500m·1km·3km 조회 | [2026-12-02-radius-stat-based.md](results/2026-12-02-radius-stat-based.md) |

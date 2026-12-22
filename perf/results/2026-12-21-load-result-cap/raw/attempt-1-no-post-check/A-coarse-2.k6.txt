@@ -1,0 +1,66 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{stage:10}
+    ✗ 'p(95)<=1000' p(95)=2.27s
+
+    http_req_duration{stage:100}
+    ✓ 'p(95)<=1000' p(95)=0s
+
+    http_req_duration{stage:200}
+    ✓ 'p(95)<=1000' p(95)=0s
+
+    http_req_duration{stage:25}
+    ✓ 'p(95)<=1000' p(95)=0s
+
+    http_req_duration{stage:50}
+    ✓ 'p(95)<=1000' p(95)=0s
+
+    http_req_failed{stage:10}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    http_req_failed{stage:100}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    http_req_failed{stage:200}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    http_req_failed{stage:25}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    http_req_failed{stage:50}
+    ✓ 'rate<=0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    HTTP
+    http_req_duration..............: avg=1.19s min=261.27ms med=1.31s max=2.66s p(90)=1.96s p(95)=2.2s 
+      { expected_response:true }...: avg=1.19s min=261.27ms med=1.31s max=2.66s p(90)=1.96s p(95)=2.2s 
+      { stage:10 }.................: avg=1.52s min=529.5ms  med=1.51s max=2.66s p(90)=2.13s p(95)=2.27s
+      { stage:100 }................: avg=0s    min=0s       med=0s    max=0s    p(90)=0s    p(95)=0s   
+      { stage:200 }................: avg=0s    min=0s       med=0s    max=0s    p(90)=0s    p(95)=0s   
+      { stage:25 }.................: avg=0s    min=0s       med=0s    max=0s    p(90)=0s    p(95)=0s   
+      { stage:50 }.................: avg=0s    min=0s       med=0s    max=0s    p(90)=0s    p(95)=0s   
+    http_req_failed................: 0.00% 0 out of 374
+      { stage:10 }.................: 0.00% 0 out of 273
+      { stage:100 }................: 0.00% 0 out of 0
+      { stage:200 }................: 0.00% 0 out of 0
+      { stage:25 }.................: 0.00% 0 out of 0
+      { stage:50 }.................: 0.00% 0 out of 0
+    http_reqs......................: 374   5.169284/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.19s min=261.43ms med=1.31s max=2.66s p(90)=1.96s p(95)=2.2s 
+    iterations.....................: 374   5.169284/s
+    vus............................: 10    min=1        max=10 
+    vus_max........................: 200   min=200      max=200
+
+    NETWORK
+    data_received..................: 18 MB 252 kB/s
+    data_sent......................: 47 kB 642 B/s
+
+
+
+time="2026-12-21T16:49:28+09:00" level=error msg="test run was aborted because k6 received a 'terminated' signal"
