@@ -49,6 +49,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/help-locations", "/api/markers", "/api/markers/*").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        // 지도 확인용 화면 한 페이지만 공개 (정적 파일 전체를 열지 않음)
+                        .requestMatchers(HttpMethod.GET, "/map.html").permitAll()
                         // 노출된 경우(perf 프로필)에만 맞는 규칙 - 운영은 노출하지 않아 아래 anyRequest가 적용됨
                         .requestMatchers(EndpointRequest.to("prometheus")).permitAll()
                         .anyRequest().authenticated() // 로그인한 사람만 가능

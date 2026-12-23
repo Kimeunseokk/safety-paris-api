@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safety Paris 지도</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #status { padding: 8px 12px; font-size: 14px; border-bottom: 1px solid #ddd; background: #fafafa; }
+  #notice { font-weight: 600; margin-left: 8px; }
+  #map { flex: 1; }
+  .detail { font-size: 13px; max-width: 260px; }
+  .detail dt { font-weight: 600; margin-top: 4px; }
+  .detail dd { margin: 0; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div id="status"><span id="stats">불러오는 중…</span><span id="notice"></span></div>
+<div id="map"></div>
+<script>
+// 지금 API가 주는 결과를 그대로 보여 주는 확인용 화면 (보정하지 않음)
+const MAX_RADIUS = 5000; // API의 최대 반경
+const map = L.map('map').setView([48.8566, 2.3522], 14);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+const pins = L.layerGroup().addTo(map);
+const statsEl = document.getElementById('stats');
+const noticeEl = document.getElementById('notice');
+let listCount = 0, detailCount = 0, pinCount = 0, radius = 0;
+let listCtrl = null, detailCtrl = null;
+
+function renderStatus(notice) {
+  statsEl.textContent = `핀 ${pinCount}개 · 반경 ${radius.toLocaleString()}m · 목록 요청 ${listCount}회 · 상세 요청 ${detailCount}회`;
+  noticeEl.textContent = notice || '';
+}
+
+const FAIL = '제보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
+
+async function loadMarkers() {
+  const c = map.getCenter();
+  radius = Math.min(Math.ceil(c.distanceTo(map.getBounds().getNorthEast())), MAX_RADIUS);
+  if (listCtrl) listCtrl.abort(); // 늦게 온 이전 응답이 새 화면을 덮지 않게
+  const ctrl = listCtrl = new AbortController();
+  listCount++;
+  renderStatus(noticeEl.textContent);
+  try {
+    const res = await fetch(`/api/markers?lat=${c.lat}&lng=${c.lng}&radius=${radius}`, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    pins.clearLayers();
+    for (const m of data.markers) {
+      L.marker([m.latitude, m.longitude]).on('click', e => showDetail(m.id, e.target)).addTo(pins);
+    }
+    pinCount = data.markers.length;
+    renderStatus(data.truncated ? `가까운 ${pinCount}건만 표시했어요. 지도를 확대해 보세요.`
+               : pinCount === 0 ? '이 주변에 등록된 제보가 없어요.' : '');
+  } catch (e) {
+    if (e.name === 'AbortError') return; // 새 요청으로 취소한 것은 실패가 아님
+    renderStatus(FAIL);
+  }
+}
+
+// 사용자가 쓴 글이 들어가므로 textContent로만 넣고, 팝업에는 직접 만든 DOM 요소를 넘김 (XSS 방지)
+function buildDetail(d) {
+  const yesNo = v => v == null ? null : (v ? '있음' : '없음');
+  const rows = [
+    ['장소 설명', d.locationDescription],
+    ['피해 내용', d.storyContent],
+    ['도난 물품', d.stolenItems],
+    ['등록일', d.createdAt == null ? null : String(d.createdAt).replace('T', ' ')],
+    ['연령대', d.ageGroup],
+    ['성별', d.gender],
+    ['옷차림', d.clothing],
+    ['인원', d.headCount == null ? null : `${d.headCount}명`],
+    ['키', d.height],
+    ['체격', d.build],
+    ['수염', yesNo(d.hasBeard)],
+    ['안경', yesNo(d.hasGlasses)],
+    // 인종(race)은 공개 화면에 보여도 되는지 정하지 않아 표시하지 않음
+  ];
+  const dl = document.createElement('dl');
+  dl.className = 'detail';
+  for (const [label, value] of rows) {
+    if (value == null) continue;
+    const dt = document.createElement('dt'); dt.textContent = label;
+    const dd = document.createElement('dd'); dd.textContent = value;
+    dl.append(dt, dd);
+  }
+  return dl;
+}
+
+async function showDetail(id, marker) {
+  if (detailCtrl) detailCtrl.abort(); // 이전 핀의 늦은 응답이 다른 핀에 열리지 않게
+  const ctrl = detailCtrl = new AbortController();
+  detailCount++;
+  renderStatus(noticeEl.textContent);
+  try {
+    const res = await fetch(`/api/markers/${encodeURIComponent(id)}`, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(res.status);
+    // 핀이 아니라 지도에 연다: 팝업이 열리며 지도가 움직이면 목록을 다시 불러와 핀을 지우는데, 핀에 붙은 팝업은 그때 같이 닫힘
+    L.popup({ offset: [1, -27] }).setLatLng(marker.getLatLng()).setContent(buildDetail(await res.json())).openOn(map);
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    renderStatus(FAIL);
+  }
+}
+
+map.on('moveend', loadMarkers);
+loadMarkers();
+</script>
+</body>
+</html>

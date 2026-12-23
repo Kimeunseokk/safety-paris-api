@@ -29,7 +29,7 @@
 
 ## 🚫 지금 만들지 않는 것
 
-- 프론트엔드(지도 화면): 이번 범위는 백엔드 API까지
+- 프론트엔드: 반경 조회 결과를 확인하는 지도 화면 한 페이지(`/map.html`)만 만들고, 로그인·제보 작성·관리자 화면은 만들지 않음
 - PostgreSQL·PostGIS 전환: 파리 한 도시의 반경 조회는 MySQL로 충분 ([설계 결정](#-설계-결정))
 - 구역별 범죄 통계 ([트러블슈팅 8](#-트러블슈팅))
 - 도메인 연결 + HTTPS
@@ -39,7 +39,7 @@
 
 | 기간 | 인원 | 역할 | 원본 기획 |
 |---|---|---|---|
-| 2026.09 ~ 2026.11 | 1인 | 설계 · 구현 · 테스트 · 배포 | 2024년 4인 팀 프로젝트의 SRS·설계 문서 |
+| 2026.09 ~ 2026.12 | 1인 | 설계 · 구현 · 테스트 · 배포 | 2024년 4인 팀 프로젝트의 SRS·설계 문서 |
 
 > [!NOTE]
 > 비용 문제로 배포 서버(AWS EC2)를 중지했습니다. 테스트(CI)는 push마다 계속 실행되며, API는 [로컬 실행](#-로컬-실행) 후 Swagger UI에서 확인할 수 있습니다.
@@ -55,7 +55,7 @@
 | 🗺 위치 | 전체 마커 목록 → 지정한 위치(lat, lng) 기준 반경 내 조회 | 마커 10만 건에서 3km SQL 조회 **72ms → 1.2ms** (인덱스 범위 스캔, API 평균 응답은 10.1ms, 균등 분포 기준 [측정](perf/results/2026-11-29-radius-index-uniform.md)), 사각형 필터 + `ST_Distance_Sphere` 2단계 (이후 공간 인덱스로 교체) |
 | 📈 부하 | k6로 반경 조회 부하 측정(2코어, 앱 512MB·힙 128MB) → 결과 500건 상한 → 공간 인덱스 | 밀집 지역 3km: 동시 2개에서 OOM → OOM 없이 초당 약 7건 ([측정](perf/results/2026-12-21-load-result-cap.md)) · 흩어진 1km: 초당 약 15건 → 약 72건 ([측정](perf/results/2026-12-22-load-spatial-index.md)) |
 | 🔒 동시성 | 같은 제보 동시 승인 시 마커 중복 → `@Version` 낙관적 락 | 동시 승인 10건에서 마커 **10개 → 1개**, 충돌은 409 |
-| ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **59개** |
+| ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **60개** |
 | 🚀 배포 | GitHub Actions → GHCR → EC2 자동 배포 | 1GB 서버 제약에 맞춰 빌드와 실행 분리 |
 
 <br>
@@ -439,7 +439,7 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 
 ## 🧪 테스트
 
-단위 테스트 + MockMvc·DB 통합 테스트 **59개**, push마다 GitHub Actions에서 자동 실행됩니다. 자세한 작성 방식은 [`TESTING.md`](TESTING.md) 참고.
+단위 테스트 + MockMvc·DB 통합 테스트 **60개**, push마다 GitHub Actions에서 자동 실행됩니다. 자세한 작성 방식은 [`TESTING.md`](TESTING.md) 참고.
 
 | 테스트 | 확인하는 것 |
 |---|---|
@@ -451,7 +451,7 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 | `MarkerReportUniqueTest` | 실제 MySQL로 같은 제보로 마커를 두 번 저장하면 `uk_markers_report_id` 위반으로 거부 |
 | `MarkerServiceTest` | 없는 마커 조회 시 404, 반경 조회 사각형 범위 계산 |
 | `MarkerRadiusQueryTest` | 실제 MySQL로 반경 조회: 1/2.9km 포함·3.1/10km 제외, 사각형 모서리 제외, 정북·정동 2,998m 경계 포함, 상한(500) 이하면 전부·초과하면 가까운 순 500건과 `truncated`, 사각형 경계선 위 마커 포함, 위도 90도 조회 |
-| `SecurityConfigTest` | URL별 접근 규칙(공개/401/403/통과), 세미콜론 주소 우회 차단, 회원 조회 관리자 전용, 범위 밖 좌표 제보 400 |
+| `SecurityConfigTest` | URL별 접근 규칙(공개/401/403/통과, 지도 화면 `/map.html`만 공개), 세미콜론 주소 우회 차단, 회원 조회 관리자 전용, 범위 밖 좌표 제보 400 |
 | `GlobalExceptionHandlerTest` | 예외별 JSON 에러 응답 (400·404·409, 검증 실패 메시지, 깨진 JSON, 반경 조회 파라미터 오류, 낙관적 락 충돌, 마커 중복 409·다른 제약 위반 500) |
 
 <br>
@@ -477,6 +477,8 @@ docker compose up -d --build
   - `MYSQL_DATABASE`로 `safetyparis` DB가 만들어지므로 `CREATE DATABASE`는 필요 없음 (이미 있는 MySQL을 쓰면 `CREATE DATABASE safetyparis;` 먼저 실행). 테이블은 앱·테스트 시작 시 Flyway가 생성
 
 실행 후 Swagger UI: http://localhost:8080/swagger-ui/index.html
+
+지도 화면(반경 조회 확인용): http://localhost:8080/map.html
 
 <br>
 

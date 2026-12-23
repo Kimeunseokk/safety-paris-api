@@ -65,6 +65,13 @@ class SecurityConfigTest {
     }
 
     @Test
+    @DisplayName("지도 화면 - /map.html만 로그인 없이 열리고, 열지 않은 다른 정적 경로는 401")
+    void mapPage_onlyThatPageIsPublic() throws Exception {
+        mockMvc.perform(get("/map.html")).andExpect(status().isOk());
+        mockMvc.perform(get("/other.html")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     @DisplayName("로그인 필요 경로 - 토큰 없이 제보 등록하면 401")
     void protectedPath_noLogin_401() throws Exception {
         mockMvc.perform(post("/api/reports").contentType(MediaType.APPLICATION_JSON).content(REPORT_JSON))
