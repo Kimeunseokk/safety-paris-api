@@ -10,7 +10,7 @@ const BASE = __ENV.BASE_URL || 'http://localhost:18080';
 const SCENARIO = __ENV.SCENARIO || 'A';
 const STAGES = (__ENV.STAGES || '10,25,50,100,200').split(',').map(Number);
 const WARMUP_S = 30;
-const STAGE_S = 60;
+const STAGE_S = Number(__ENV.STAGE_S || 60); // 장시간 확인용으로만 바꿈 (기본 60초)
 
 // 역 좌표: perf/data의 실제 데이터 (code_insee,zdc_id,station,latitude,longitude,validations_2024)
 const STATIONS = open('../data/idfm_paris_station_validations_2024.csv')
