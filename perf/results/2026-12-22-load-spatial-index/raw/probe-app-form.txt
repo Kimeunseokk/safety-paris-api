@@ -1,0 +1,6 @@
+NOW(6)
+2026-12-22 07:26:55.615337
+EXPLAIN
+-> Limit: 501 row(s)  (cost=4316 rows=501) (actual time=108..109 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.348976,48.863703)), limit input to 501 row(s) per chunk  (cost=4316 rows=3596) (actual time=108..109 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.3353054038552403,48.854709764178565),point(2.3626465961447596,48.87269623582144))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.348976,48.863703))) <= 1000))  (cost=4316 rows=3596) (actual time=2.84..96.9 rows=9311 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=4316 rows=3596) (actual time=2.06..75.5 rows=11249 loops=1)\n
+NOW(6)
+2026-12-22 07:26:55.726104

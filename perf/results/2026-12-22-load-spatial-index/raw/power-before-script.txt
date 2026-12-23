@@ -1,0 +1,8 @@
+# 회차별 전원 기록 스크립트(run.sh power) 추가 전에 시작한 회차: A-coarse-1~3, B-coarse-1
+# 큰 간격 시작 직전:
+2026-12-22 16:29:46
+Now drawing from 'Battery Power'
+ -InternalBattery-0 (id=22282339)	86%; discharging; 6:10 remaining present: true
+ lowpowermode         1
+# B-coarse-1 끝난 직후 (16:38:59, 끝 16:38:58):
+Battery Power 84% lowpowermode=1

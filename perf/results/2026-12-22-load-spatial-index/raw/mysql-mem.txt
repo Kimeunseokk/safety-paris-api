@@ -1,0 +1,6 @@
+# 1차 측정 끝(16:58:20) 뒤 대기 중 값: 16:58:38 max=6856506 pgmajfault=15305021 refault_file=352838651 (mysql-state-after-full.txt)
+2026-12-22 17:36:00 mysql restarted (1)
+2026-12-22 17:40:59 mysql restarted (2)
+# 주의: 아래 회차 전후 스냅샷은 스크립트 오류(zsh에서 $M 변수가 나뉘지 않음)로 기록되지 않음: idle-before-restart-1, after-restart-1/2, B-coarse-4 전후, A-full-2 시작 전, B-full-2 전후
+2026-12-22 17:35:41 idle(재시작 1 직전, 수동 측정) anon=434.0 file=5.2 max=7004437 oom_kill=0 pgmajfault=15576835 refault_file=360437721
+2026-12-22 17:45:16 A-full-2 진행 중(수동 측정) anon=390.9 file=49.1 max=0 oom_kill=0 pgmajfault=1 refault_file=7218

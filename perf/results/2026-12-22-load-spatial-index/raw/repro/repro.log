@@ -1,0 +1,31 @@
+2026-12-23 11:02:58 임시 MySQL 시작 (mysql:8.0, 448MB, swap 없음, cpuset 0,1)
+2026-12-23 11:03:12 V1~V5 적용
+2026-12-23 11:03:15 시드 적용: 8.0.46	99110 
+2026-12-23 11:03:26 부하 시작: 예전 앱 쿼리(BETWEEN, 역 254곳 1km, ORDER BY LIMIT 501), 동시 10, 1,300건
+/usr/local/bin/docker-entrypoint.sh: line 414: exec: mysqlslap: not found
+2026-12-23 11:03:26 부하 끝
+2026-12-23 11:03:38 (mysqlslap이 이미지에 없어 실패, 부하 없이 끝남 - 아래로 다시 함)
+2026-12-23 11:03:38 부하 시작: 예전 앱 쿼리(BETWEEN, 역 254곳 1km, ORDER BY LIMIT 501)를 클라이언트 10개가 90초 동안 반복 (클라이언트는 별도 컨테이너)
+client 6 passes=1
+client 5 passes=1
+client 3 passes=1
+client 2 passes=1
+client 9 passes=1
+client 7 passes=1
+client 4 passes=1
+client 8 passes=1
+client 1 passes=1
+client 10 passes=1
+elapsed 152s
+2026-12-23 11:06:10 부하 끝
+Questions	2640
+2026-12-23 11:06:20 V6 적용 시작 (재시작 없음)
+2026-12-23 11:06:23 V6 적용 끝
+Key_name Column_name Index_type
+PRIMARY id YES
+uk_markers_report_id report_id YES
+idx_markers_location location YES
+2026-12-23 11:06:23 쿼리 실행 시작 (각 30초 제한)
+2026-12-23 11:06:24 쿼리 실행 끝 exit=0
+state=running oom=false
+2026-12-23 11:06:42 임시 MySQL 삭제
