@@ -1,0 +1,28 @@
+14:59:44 keep: 200 23ms | new: 200 10ms
+14:59:49 keep: 200 42ms | new: 200 16ms
+14:59:54 keep: 200 17ms | new: 200 12ms
+14:59:59 keep: 200 10ms | new: 200 203ms
+15:00:04 keep: 200 11ms | new: 200 13ms
+15:00:09 keep: 200 76ms | new: 200 22ms
+15:00:14 keep: 200 126ms | new: 200 35ms
+15:00:20 keep: 200 389ms | new: 200 439ms
+15:00:25 keep: ERR timeout 5001ms (keep 연결 다시 만듦) | new: ERR timeout 5001ms
+15:00:40 keep: ERR timeout 5002ms (keep 연결 다시 만듦) | new: ERR timeout 5002ms
+15:00:55 keep: ERR timeout 5002ms (keep 연결 다시 만듦) | new: ERR timeout 5003ms
+15:01:10 keep: ERR timeout 5001ms (keep 연결 다시 만듦) | new: ERR timeout 5002ms
+15:01:25 keep: ERR timeout 5002ms (keep 연결 다시 만듦) | new: ERR timeout 5002ms
+15:01:40 keep: ERR timeout 5003ms (keep 연결 다시 만듦) | new: ERR timeout 5002ms
+15:01:55 keep: ERR timeout 5004ms (keep 연결 다시 만듦) | new: ERR timeout 5002ms
+15:02:10 keep: ERR timeout 5003ms (keep 연결 다시 만듦) | new: ERR timeout 5002ms
+15:02:25 keep: ERR timeout 5003ms (keep 연결 다시 만듦) | new: ERR timeout 5002ms
+15:02:40 keep: ERR timeout 5004ms (keep 연결 다시 만듦) | new: ERR timeout 5004ms
+15:02:55 keep: ERR timeout 5002ms (keep 연결 다시 만듦) | new: ERR timeout 5003ms
+15:03:10 keep: ERR timeout 5003ms (keep 연결 다시 만듦) | new: ERR timeout 5003ms
+15:03:26 keep: ERR timeout 5006ms (keep 연결 다시 만듦) | new: ERR timeout 5002ms
+15:03:41 keep: ERR timeout 5003ms (keep 연결 다시 만듦) | new: ERR timeout 5002ms
+15:03:56 keep: ERR timeout 5003ms (keep 연결 다시 만듦) | new: ERR timeout 5016ms
+15:04:11 keep: ERR timeout 5004ms (keep 연결 다시 만듦) | new: ERR timeout 5003ms
+15:04:26 keep: ERR timeout 5003ms (keep 연결 다시 만듦) | new: ERR timeout 5002ms
+15:04:41 keep: ERR timeout 5003ms (keep 연결 다시 만듦) | new: ERR timeout 5003ms
+15:04:56 keep: ERR timeout 5003ms (keep 연결 다시 만듦) | new: ERR timeout 5002ms
+15:05:11 keep: ERR timeout 5003ms (keep 연결 다시 만듦) | new: ERR timeout 5005ms

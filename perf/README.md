@@ -61,6 +61,8 @@
 
 | 날짜 | 측정 | 결과 파일 |
 |---|---|---|
+| 2026-12-21 | 위 부하 측정 후속: prod `/actuator` 차단, 앱 멈춤 조건 재현, B 쿼리 실행 계획, 힙 256MB | [2026-12-21-load-baseline-followup.md](results/2026-12-21-load-baseline-followup.md) |
+| 2026-12-20 | 이 데이터로 2코어·1GB 제한 부하 측정 (밀집 3km / 무작위 역 1km, 동시 사용자 1~200) | [2026-12-20-load-baseline.md](results/2026-12-20-load-baseline.md) |
 | 2026-12-02 | 이 데이터로 반경 500m·1km·3km 조회 | [2026-12-02-radius-stat-based.md](results/2026-12-02-radius-stat-based.md) |
 | 2026-11-30 | 균등 분포 10만 건, 전체 목록(캐시 없음·Redis 캐시) vs 반경 3km | [2026-11-30-full-list-vs-radius.md](results/2026-11-30-full-list-vs-radius.md) |
 | 2026-11-29 | 균등 분포 10만 건, 반경 조회 인덱스 효과 | [2026-11-29-radius-index-uniform.md](results/2026-11-29-radius-index-uniform.md) |

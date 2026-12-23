@@ -1,0 +1,38 @@
+time="2026-12-20T15:42:09+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:42:23+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:43:09+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:43:09+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:43:09+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:43:23+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:44:04+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:44:09+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:44:09+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:44:09+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:44:09+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:44:09+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:44:23+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+time="2026-12-20T15:45:04+09:00" level=warning msg="Request Failed" error="Get \"http://localhost:18080/api/markers?lat=48.863703&lng=2.348976&radius=3000\": request timeout"
+
+
+  █ TOTAL RESULTS 
+
+    HTTP
+    http_req_duration..............: avg=5.83s min=857.22ms med=1.05s max=1m0s   p(90)=3.43s p(95)=59.99s
+      { expected_response:true }...: avg=1.44s min=857.22ms med=1.04s max=32.35s p(90)=1.17s p(95)=1.25s 
+    http_req_failed................: 8.91%  18 out of 202
+    http_reqs......................: 202    0.525/s
+
+    EXECUTION
+    iteration_duration.............: avg=5.83s min=857.35ms med=1.05s max=1m0s   p(90)=3.43s p(95)=1m0s  
+    iterations.....................: 202    0.525/s
+    vus............................: 1      min=1         max=7
+    vus_max........................: 7      min=7         max=7
+
+    NETWORK
+    data_received..................: 931 MB 2.4 MB/s
+    data_sent......................: 24 kB  64 B/s
+
+
+
+app state=running oom=false restarts=0
+mysql state=running oom=false
