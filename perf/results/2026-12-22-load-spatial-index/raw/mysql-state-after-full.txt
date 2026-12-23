@@ -1,0 +1,40 @@
+2026-12-22 16:58:38
+anon 453963776
+file 5373952
+safetyparis-perf-app-1 0.34% 479.6MiB / 512MiB
+safetyparis-perf-redis-1 0.50% 14.23MiB / 64MiB
+safetyparis-perf-mysql-1 6.87% 445.1MiB / 448MiB
+safetyparis-perf-prometheus-1 0.04% 96.1MiB / 7.736GiB
+safetyparis-perf-grafana-1 0.46% 272.8MiB / 7.736GiB
+mysql running oom=false started=2026-12-22T07:26:44.911117079Z
+COUNT(*)
+1
+Variable_name	Value
+Created_tmp_disk_tables	4
+Innodb_buffer_pool_read_requests	648316233
+Innodb_buffer_pool_reads	2032
+Sort_merge_passes	37703
+Threads_connected	11
+Uptime	1922
+ERROR 1054 (42S22) at line 1: Unknown column 'current_number_of_bytes_used' in 'field list'
+event_name	mb
+memory/innodb/buf_buf_pool	130.9
+memory/performance_schema/events_statements_summary_by_digest	40.3
+memory/innodb/ut0link_buf	24.0
+memory/innodb/log_buffer_memory	16.0
+memory/performance_schema/events_statements_history_long	14.4
+memory/performance_schema/events_errors_summary_by_thread_by_error	12.8
+memory/performance_schema/events_statements_summary_by_thread_by_event_name	11.5
+memory/performance_schema/events_statements_summary_by_digest.digest_text	9.8
+memory/performance_schema/events_statements_history_long.digest_text	9.8
+memory/performance_schema/events_statements_history_long.sql_text	9.8
+total_mb
+454.8
+workingset_refault_file 352838651
+pgmajfault 15305021
+low 0
+high 0
+max 6856506
+oom 0
+oom_kill 0
+oom_group_kill 0

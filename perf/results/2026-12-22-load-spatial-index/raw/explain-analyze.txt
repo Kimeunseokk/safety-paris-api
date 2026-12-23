@@ -1,0 +1,62 @@
+VERSION()
+8.0.46
+station
+=== 1/254 Porte de Saint-Cloud (714건)
+q
+-- 공간 인덱스 쿼리 (MBRIntersects, ORDER BY 거리 LIMIT 501)
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	markers	NULL	range	idx_markers_location	idx_markers_location	34	NULL	1479	100.00	Using where; Using filesort
+EXPLAIN
+-> Limit: 501 row(s)  (cost=666 rows=501) (actual time=4.5..4.6 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.257074,48.837905)), limit input to 501 row(s) per chunk  (cost=666 rows=1479) (actual time=4.5..4.57 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.2434104458024944,48.828911764178564),point(2.2707375541975052,48.846898235821435))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.257074,48.837905))) <= 1000))  (cost=666 rows=1479) (actual time=0.189..3.64 rows=714 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=666 rows=1479) (actual time=0.125..2.21 rows=806 loops=1)\n
+EXPLAIN
+-> Limit: 501 row(s)  (cost=666 rows=501) (actual time=3.53..3.63 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.257074,48.837905)), limit input to 501 row(s) per chunk  (cost=666 rows=1479) (actual time=3.53..3.6 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.2434104458024944,48.828911764178564),point(2.2707375541975052,48.846898235821435))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.257074,48.837905))) <= 1000))  (cost=666 rows=1479) (actual time=0.0518..2.7 rows=714 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=666 rows=1479) (actual time=0.0351..1.26 rows=806 loops=1)\n
+station
+=== 64/254 Varenne (2105건)
+q
+-- 공간 인덱스 쿼리 (MBRIntersects, ORDER BY 거리 LIMIT 501)
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	markers	NULL	range	idx_markers_location	idx_markers_location	34	NULL	3595	100.00	Using where; Using filesort
+EXPLAIN
+-> Limit: 501 row(s)  (cost=1618 rows=501) (actual time=12.5..12.6 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.315008,48.856391)), limit input to 501 row(s) per chunk  (cost=1618 rows=3595) (actual time=12.5..12.6 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.301339400792659,48.84739776417857),point(2.3286765992073413,48.86538423582144))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.315008,48.856391))) <= 1000))  (cost=1618 rows=3595) (actual time=0.0653..9.64 rows=2105 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=1618 rows=3595) (actual time=0.0556..4.93 rows=2806 loops=1)\n
+EXPLAIN
+-> Limit: 501 row(s)  (cost=1618 rows=501) (actual time=11.3..11.5 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.315008,48.856391)), limit input to 501 row(s) per chunk  (cost=1618 rows=3595) (actual time=11.3..11.4 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.301339400792659,48.84739776417857),point(2.3286765992073413,48.86538423582144))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.315008,48.856391))) <= 1000))  (cost=1618 rows=3595) (actual time=0.0345..8.81 rows=2105 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=1618 rows=3595) (actual time=0.0286..3.97 rows=2806 loops=1)\n
+station
+=== 127/254 Rue des Boulets (3412건)
+q
+-- 공간 인덱스 쿼리 (MBRIntersects, ORDER BY 거리 LIMIT 501)
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	markers	NULL	range	idx_markers_location	idx_markers_location	34	NULL	3595	100.00	Using where; Using filesort
+EXPLAIN
+-> Limit: 501 row(s)  (cost=1618 rows=501) (actual time=19.1..19.2 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.389267,48.852287)), limit input to 501 row(s) per chunk  (cost=1618 rows=3595) (actual time=19.1..19.2 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.375599521258904,48.84329376417856),point(2.402934478741096,48.86128023582143))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.389267,48.852287))) <= 1000))  (cost=1618 rows=3595) (actual time=0.0573..15.1 rows=3412 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=1618 rows=3595) (actual time=0.0349..7.26 rows=4440 loops=1)\n
+EXPLAIN
+-> Limit: 501 row(s)  (cost=1618 rows=501) (actual time=16.9..17 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.389267,48.852287)), limit input to 501 row(s) per chunk  (cost=1618 rows=3595) (actual time=16.9..17 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.375599521258904,48.84329376417856),point(2.402934478741096,48.86128023582143))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.389267,48.852287))) <= 1000))  (cost=1618 rows=3595) (actual time=0.0372..13.1 rows=3412 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=1618 rows=3595) (actual time=0.0269..5.87 rows=4440 loops=1)\n
+station
+=== 191/254 Goncourt (5995건)
+q
+-- 공간 인덱스 쿼리 (MBRIntersects, ORDER BY 거리 LIMIT 501)
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	markers	NULL	range	idx_markers_location	idx_markers_location	34	NULL	3379	100.00	Using where; Using filesort
+EXPLAIN
+-> Limit: 501 row(s)  (cost=1521 rows=501) (actual time=32.6..32.8 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.370861,48.869882)), limit input to 501 row(s) per chunk  (cost=1521 rows=3379) (actual time=32.6..32.7 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.357188715716256,48.86088876417856),point(2.3845332842837443,48.87887523582143))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.370861,48.869882))) <= 1000))  (cost=1521 rows=3379) (actual time=0.215..25.2 rows=5995 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=1521 rows=3379) (actual time=0.0605..12.3 rows=7761 loops=1)\n
+EXPLAIN
+-> Limit: 501 row(s)  (cost=1521 rows=501) (actual time=30.7..30.8 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.370861,48.869882)), limit input to 501 row(s) per chunk  (cost=1521 rows=3379) (actual time=30.7..30.8 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.357188715716256,48.86088876417856),point(2.3845332842837443,48.87887523582143))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.370861,48.869882))) <= 1000))  (cost=1521 rows=3379) (actual time=0.115..23.9 rows=5995 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=1521 rows=3379) (actual time=0.0482..10.8 rows=7761 loops=1)\n
+station
+=== 254/254 Étienne Marcel (9311건)
+q
+-- 공간 인덱스 쿼리 (MBRIntersects, ORDER BY 거리 LIMIT 501)
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	markers	NULL	range	idx_markers_location	idx_markers_location	34	NULL	3596	100.00	Using where; Using filesort
+EXPLAIN
+-> Limit: 501 row(s)  (cost=1618 rows=501) (actual time=154..154 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.348976,48.863703)), limit input to 501 row(s) per chunk  (cost=1618 rows=3596) (actual time=154..154 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.3353054038552403,48.854709764178565),point(2.3626465961447596,48.87269623582144))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.348976,48.863703))) <= 1000))  (cost=1618 rows=3596) (actual time=0.0717..125 rows=9311 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=1618 rows=3596) (actual time=0.0641..72.1 rows=11249 loops=1)\n
+EXPLAIN
+-> Limit: 501 row(s)  (cost=1618 rows=501) (actual time=131..131 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.348976,48.863703)), limit input to 501 row(s) per chunk  (cost=1618 rows=3596) (actual time=131..131 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.3353054038552403,48.854709764178565),point(2.3626465961447596,48.87269623582144))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.348976,48.863703))) <= 1000))  (cost=1618 rows=3596) (actual time=0.213..102 rows=9311 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=1618 rows=3596) (actual time=0.173..65 rows=11249 loops=1)\n
+station
+=== 시나리오 A: Étienne Marcel 3km
+q
+-- 공간 인덱스 쿼리 (MBRIntersects, ORDER BY 거리 LIMIT 501)
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	markers	NULL	range	idx_markers_location	idx_markers_location	34	NULL	27943	100.00	Using where; Using filesort
+EXPLAIN
+-> Limit: 501 row(s)  (cost=12575 rows=501) (actual time=310..310 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.348976,48.863703)), limit input to 501 row(s) per chunk  (cost=12575 rows=27943) (actual time=310..310 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.3079642115657206,48.83672329253569),point(2.3899877884342793,48.890682707464315))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.348976,48.863703))) <= 3000))  (cost=12575 rows=27943) (actual time=4.29..242 rows=51870 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=12575 rows=27943) (actual time=0.0938..127 rows=60746 loops=1)\n
+EXPLAIN
+-> Limit: 501 row(s)  (cost=12575 rows=501) (actual time=274..274 rows=501 loops=1)\n    -> Sort: st_distance_sphere(point(markers.longitude,markers.latitude),point(2.348976,48.863703)), limit input to 501 row(s) per chunk  (cost=12575 rows=27943) (actual time=274..274 rows=501 loops=1)\n        -> Filter: (mbrintersects(<cache>(linestring(point(2.3079642115657206,48.83672329253569),point(2.3899877884342793,48.890682707464315))),markers.location) and (st_distance_sphere(point(markers.longitude,markers.latitude),<cache>(point(2.348976,48.863703))) <= 3000))  (cost=12575 rows=27943) (actual time=3.1..212 rows=51870 loops=1)\n            -> Index range scan on markers using idx_markers_location over (location unprintable_geometry_value)  (cost=12575 rows=27943) (actual time=0.104..103 rows=60746 loops=1)\n

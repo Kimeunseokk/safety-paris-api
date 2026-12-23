@@ -1,0 +1,9 @@
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	PRIMARY	NULL	NULL	NULL	NULL	NULL	NULL	NULL	NULL	NULL	No tables used
+2	SUBQUERY	markers	NULL	range	idx_markers_location	idx_markers_location	34	NULL	3596	100.00	Using where
+NOW(6)
+2026-12-22 07:27:36.469417
+(SELECT COUNT(*) FROM markers WHERE MBRIntersects(LineString(POINT(2.3353054038552403, 48.854709764178565), POINT(2.3626465961447596, 48.87269623582144)), location) AND ST_Distance_Sphere(POINT(longitude, latitude), POINT(2.348976, 48.863703)) <= 1000)
+9311
+NOW(6)
+2026-12-22 07:27:36.505113

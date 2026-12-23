@@ -1,0 +1,6 @@
+COUNT(*)
+99110
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	markers	NULL	range	idx_markers_location	idx_markers_location	34	NULL	3596	100.00	Using where
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	markers	NULL	range	idx_markers_location	idx_markers_location	34	NULL	3596	100.00	Using where; Using filesort

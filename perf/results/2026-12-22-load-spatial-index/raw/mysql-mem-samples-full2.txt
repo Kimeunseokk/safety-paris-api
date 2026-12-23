@@ -1,0 +1,16 @@
+2026-12-22 17:45:26 sample anon=390.9 file=47.3 max=0 oom_kill=0 pgmajfault=1 refault_file=7218
+2026-12-22 17:45:57 sample anon=390.9 file=47.7 max=0 oom_kill=0 pgmajfault=1 refault_file=7218
+2026-12-22 17:46:27 sample anon=390.9 file=46.0 max=0 oom_kill=0 pgmajfault=1 refault_file=7218
+2026-12-22 17:46:58 sample anon=390.9 file=46.5 max=0 oom_kill=0 pgmajfault=1 refault_file=7218
+2026-12-22 17:47:28 sample anon=395.6 file=41.2 max=1 oom_kill=0 pgmajfault=1 refault_file=7378
+2026-12-22 17:47:59 sample anon=396.8 file=41.5 max=1 oom_kill=0 pgmajfault=1 refault_file=7378
+2026-12-22 17:48:29 sample anon=396.9 file=41.5 max=1 oom_kill=0 pgmajfault=1 refault_file=7378
+2026-12-22 17:49:00 sample anon=397.0 file=41.3 max=1 oom_kill=0 pgmajfault=1 refault_file=7378
+2026-12-22 17:49:30 sample anon=397.0 file=41.4 max=1 oom_kill=0 pgmajfault=1 refault_file=7378
+2026-12-22 17:50:00 sample anon=397.0 file=41.3 max=1 oom_kill=0 pgmajfault=1 refault_file=7378
+2026-12-22 17:50:31 sample anon=397.0 file=41.3 max=1 oom_kill=0 pgmajfault=1 refault_file=7378
+2026-12-22 17:51:01 sample anon=397.0 file=40.6 max=4 oom_kill=0 pgmajfault=1 refault_file=7378
+2026-12-22 17:51:32 sample anon=397.0 file=40.2 max=6 oom_kill=0 pgmajfault=1 refault_file=7378
+2026-12-22 17:52:02 sample anon=397.0 file=39.5 max=10 oom_kill=0 pgmajfault=1 refault_file=7378
+2026-12-22 17:52:32 sample anon=397.0 file=38.8 max=12 oom_kill=0 pgmajfault=1 refault_file=7378
+2026-12-22 17:53:03 B-full-2-after anon=397.0 file=38.2 max=14 oom_kill=0 pgmajfault=1 refault_file=7378

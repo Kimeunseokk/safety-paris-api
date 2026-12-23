@@ -1,0 +1,2 @@
+start 17:47:21 Battery Power 71% lowpowermode=1
+end 17:52:54 Battery Power 69% lowpowermode=1

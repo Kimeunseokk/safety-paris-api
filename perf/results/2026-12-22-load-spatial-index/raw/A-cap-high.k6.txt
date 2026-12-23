@@ -1,0 +1,25 @@
+
+
+  █ TOTAL RESULTS 
+
+    HTTP
+    http_req_duration..............: avg=10.7s  min=255.14ms med=7s    max=29.69s p(90)=28.05s p(95)=28.29s
+      { expected_response:true }...: avg=10.59s min=255.14ms med=6.98s max=28.93s p(90)=28.02s p(95)=28.24s
+    http_req_failed................: 0.57%  14 out of 2428
+    http_reqs......................: 2428   6.787061/s
+
+    EXECUTION
+    iteration_duration.............: avg=10.7s  min=255.28ms med=7s    max=29.69s p(90)=28.05s p(95)=28.29s
+    iterations.....................: 2428   6.787061/s
+    vus............................: 11     min=1          max=200
+    vus_max........................: 200    min=200        max=200
+
+    NETWORK
+    data_received..................: 118 MB 329 kB/s
+    data_sent......................: 294 kB 821 B/s
+
+
+
+post-check 16:07:51 GET /api/help-locations -> 200 0.015663s
+app state=running oom=false restarts=0
+mysql state=running oom=false

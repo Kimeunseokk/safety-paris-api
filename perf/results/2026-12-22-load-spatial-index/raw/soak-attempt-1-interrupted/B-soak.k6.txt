@@ -1,0 +1,27 @@
+
+
+  █ TOTAL RESULTS 
+
+    HTTP
+    http_req_duration..............: avg=271.46ms min=9.39ms med=298.26ms max=999.87ms p(90)=488.17ms p(95)=545.71ms
+      { expected_response:true }...: avg=271.46ms min=9.39ms med=298.26ms max=999.87ms p(90)=488.17ms p(95)=545.71ms
+    http_req_failed................: 0.00%  0 out of 3674
+    http_reqs......................: 3674   53.273367/s
+
+    EXECUTION
+    iteration_duration.............: avg=271.57ms min=9.49ms med=298.34ms max=999.96ms p(90)=488.32ms p(95)=546.85ms
+    iterations.....................: 3674   53.273367/s
+    vus............................: 25     min=1         max=25
+    vus_max........................: 25     min=25        max=25
+
+    NETWORK
+    data_received..................: 181 MB 2.6 MB/s
+    data_sent......................: 447 kB 6.5 kB/s
+
+
+
+time="2026-12-22T17:54:50+09:00" level=error msg="test run was aborted because k6 received a 'interrupt' signal"
+k6 exit 105
+post-check 17:54:50 GET /api/help-locations -> 200 0.007941s
+app state=running oom=false restarts=0
+mysql state=running oom=false

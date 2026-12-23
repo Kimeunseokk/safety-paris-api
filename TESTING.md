@@ -112,7 +112,7 @@ void signUpUser_success() {
 | `ReportServiceTest` | 3 | 단위 (Mockito) | 승인 시 Marker 저장, 거절 시 저장 안 함, 재승인 차단 |
 | `GlobalExceptionHandlerTest` | 10 | 단위 (standalone MockMvc) | 예외별 JSON 에러 응답 — 400·404·409, 반경 조회 파라미터 오류, 마커 중복 409·다른 제약 위반 500 |
 | `SecurityConfigTest` | 10 | 스프링 + Mock 서비스 (MockMvc) | URL별 접근 규칙 — 공개 / 401 / 403 / 통과, 세미콜론 주소 우회 차단, 범위 밖 좌표 제보 400, `/actuator` 비공개(perf 프로필 밖) |
-| `MarkerRadiusQueryTest` | 5 | DB 통합 (실제 MySQL) | 반경 조회 포함·제외, 사각형 모서리 제외, 정북·정동 경계 포함, 결과 상한(500 이하 전부 / 501건이면 가까운 순 500건 + `truncated`) |
+| `MarkerRadiusQueryTest` | 7 | DB 통합 (실제 MySQL) | 반경 조회 포함·제외, 사각형 모서리 제외, 정북·정동 경계 포함, 결과 상한(500 이하 전부 / 501건이면 가까운 순 500건 + `truncated`), 사각형 경계선 위 마커 포함(`MBRContains`면 실패), 위도 90도 조회 |
 | `ReportApproveConcurrencyTest` | 2 | DB 통합 (실제 MySQL, 멀티스레드) | 동시 승인 10건 → 성공 1·실패 9·마커 1개, 승인·거절 동시 20회 → 하나만 성공·상태와 마커 일치 |
 | `MarkerReportUniqueTest` | 1 | DB 통합 (실제 MySQL) | 같은 제보로 마커 두 번 저장 시 UNIQUE 제약으로 거부 |
 | `SafetyparisApiApplicationTests` | 1 | 스프링 (컨텍스트 로딩) | 애플리케이션 컨텍스트가 뜨는지 |

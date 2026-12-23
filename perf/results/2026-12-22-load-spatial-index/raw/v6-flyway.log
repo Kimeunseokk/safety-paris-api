@@ -1,0 +1,12 @@
+2026-12-22T16:14:54.119+09:00  INFO 1 --- [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:mysql://mysql:3306/safetyparis (MySQL 8.0)
+2026-12-22T16:14:54.177+09:00  INFO 1 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema `safetyparis` to version "6 - add marker spatial index"
+2026-12-22T16:14:57.530+09:00  INFO 1 --- [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 1 migration to schema `safetyparis`, now at version v6 (execution time 00:02.682s)
+2026-12-22T16:15:02.702+09:00  INFO 1 --- [           main] c.s.s.SafetyparisApiApplication          : Started SafetyparisApiApplication in 12.384 seconds (process running for 13.071)
+version	description	installed_on	execution_time	success
+6	add marker spatial index	2026-12-22 07:14:57	2682	1
+Table	Non_unique	Key_name	Seq_in_index	Column_name	Collation	Cardinality	Sub_part	Packed	Null	Index_type	Comment	Index_comment	Visible	Expression
+markers	0	PRIMARY	1	id	A	98720	NULL	NULL		BTREE			YES	NULL
+markers	0	uk_markers_report_id	1	report_id	A	98392	NULL	NULL		BTREE			YES	NULL
+markers	1	idx_markers_location	1	location	A	98500	32	NULL		SPATIAL			YES	NULL
+COUNT(*)	SUM(ST_X(location)=longitude AND ST_Y(location)=latitude)
+99110	99110

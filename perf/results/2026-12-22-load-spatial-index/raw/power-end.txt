@@ -1,0 +1,4 @@
+2026-12-23 11:07:15
+Now drawing from 'Battery Power'
+ -InternalBattery-0 (id=22282339)	57%; discharging; 2:15 remaining present: true
+ lowpowermode         1
