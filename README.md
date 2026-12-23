@@ -54,7 +54,7 @@
 | ⚡ 성능 | 관리자 대기 목록 N+1 쿼리 개선 | 요청당 SQL **13회 → 2회** ([측정](perf/results/2026-10-22-admin-pending-n-plus-1.md)) |
 | 🗺 위치 | 전체 마커 목록 → 지정한 위치(lat, lng) 기준 반경 내 조회 | 마커 10만 건에서 3km SQL 조회 **72ms → 1.2ms** (인덱스 범위 스캔, API 평균 응답은 10.1ms, 균등 분포 기준 [측정](perf/results/2026-11-29-radius-index-uniform.md)), 사각형 필터 + `ST_Distance_Sphere` 2단계 |
 | 🔒 동시성 | 같은 제보 동시 승인 시 마커 중복 → `@Version` 낙관적 락 | 동시 승인 10건에서 마커 **10개 → 1개**, 충돌은 409 |
-| ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **54개** |
+| ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **57개** |
 | 🚀 배포 | GitHub Actions → GHCR → EC2 자동 배포 | 1GB 서버 제약에 맞춰 빌드와 실행 분리 |
 
 <br>
@@ -415,7 +415,7 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 
 ## 🧪 테스트
 
-단위 테스트 + MockMvc·DB 통합 테스트 **54개**, push마다 GitHub Actions에서 자동 실행됩니다. 자세한 작성 방식은 [`TESTING.md`](TESTING.md) 참고.
+단위 테스트 + MockMvc·DB 통합 테스트 **57개**, push마다 GitHub Actions에서 자동 실행됩니다. 자세한 작성 방식은 [`TESTING.md`](TESTING.md) 참고.
 
 | 테스트 | 확인하는 것 |
 |---|---|
@@ -426,7 +426,7 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 | `ReportApproveConcurrencyTest` | 실제 MySQL로 ① 같은 제보를 10개 스레드가 동시에 승인 → 성공 1·실패 9(낙관적 락·`PENDING` 검사·UNIQUE 위반만 허용)·마커 1개 ② 승인·거절 동시 요청 20회 → 하나만 성공, 최종 상태와 마커 일치 |
 | `MarkerReportUniqueTest` | 실제 MySQL로 같은 제보로 마커를 두 번 저장하면 `uk_markers_report_id` 위반으로 거부 |
 | `MarkerServiceTest` | 없는 마커 조회 시 404, 반경 조회 사각형 범위 계산 |
-| `MarkerRadiusQueryTest` | 실제 MySQL로 반경 조회: 1/2.9km 포함·3.1/10km 제외, 사각형 모서리 제외, 정북·정동 2,998m 경계 포함 |
+| `MarkerRadiusQueryTest` | 실제 MySQL로 반경 조회: 1/2.9km 포함·3.1/10km 제외, 사각형 모서리 제외, 정북·정동 2,998m 경계 포함, 상한(500) 이하면 전부·초과하면 가까운 순 500건과 `truncated` |
 | `SecurityConfigTest` | URL별 접근 규칙(공개/401/403/통과), 세미콜론 주소 우회 차단, 회원 조회 관리자 전용, 범위 밖 좌표 제보 400 |
 | `GlobalExceptionHandlerTest` | 예외별 JSON 에러 응답 (400·404·409, 검증 실패 메시지, 깨진 JSON, 반경 조회 파라미터 오류, 낙관적 락 충돌, 마커 중복 409·다른 제약 위반 500) |
 
@@ -523,8 +523,9 @@ Refresh Token은 서명 검증뿐 아니라 Redis에 저장된 값과 완전히 
 **반경 내 마커** — `GET /api/markers?lat=48.8566&lng=2.3522&radius=3000`
 - `lat`(-90~90), `lng`(-180 초과~180) 필수, `radius`는 선택(기본 3000, 1~5000m)
 - 범위를 벗어나거나 누락되면 400 `{"message": "잘못된 요청입니다."}`
+- 한 번에 최대 500건, 기준점에서 가까운 순. 반경 안 마커가 500건보다 많으면 `truncated: true` (지도를 확대하라는 안내에 사용)
 ```json
-[{ "id": 1, "latitude": 48.8584, "longitude": 2.2945, "createdAt": "2026-10-07T16:32:57" }]
+{ "markers": [{ "id": 1, "latitude": 48.8584, "longitude": 2.2945, "createdAt": "2026-10-07T16:32:57" }], "truncated": false }
 ```
 
 **마커 상세** — `GET /api/markers/{id}`

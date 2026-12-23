@@ -1,0 +1,70 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{stage:10}
+    ✓ 'p(95)<=1000' p(95)=987.65ms
+
+    http_req_duration{stage:100}
+    ✓ 'p(95)<=1000' p(95)=0s
+
+    http_req_duration{stage:200}
+    ✓ 'p(95)<=1000' p(95)=0s
+
+    http_req_duration{stage:25}
+    ✗ 'p(95)<=1000' p(95)=2.37s
+
+    http_req_duration{stage:50}
+    ✗ 'p(95)<=1000' p(95)=1.75s
+
+    http_req_failed{stage:10}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    http_req_failed{stage:100}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    http_req_failed{stage:200}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    http_req_failed{stage:25}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    http_req_failed{stage:50}
+    ✓ 'rate<=0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    HTTP
+    http_req_duration..............: avg=1.07s    min=21.57ms  med=852.46ms max=3.33s p(90)=1.89s    p(95)=2.03s   
+      { expected_response:true }...: avg=1.07s    min=21.57ms  med=852.46ms max=3.33s p(90)=1.89s    p(95)=2.03s   
+      { stage:10 }.................: avg=682.87ms min=39.68ms  med=703.16ms max=1.24s p(90)=900.48ms p(95)=987.65ms
+      { stage:100 }................: avg=0s       min=0s       med=0s       max=0s    p(90)=0s       p(95)=0s      
+      { stage:200 }................: avg=0s       min=0s       med=0s       max=0s    p(90)=0s       p(95)=0s      
+      { stage:25 }.................: avg=1.7s     min=56.14ms  med=1.7s     max=3.33s p(90)=2.07s    p(95)=2.37s   
+      { stage:50 }.................: avg=1.28s    min=170.59ms med=1.55s    max=1.75s p(90)=1.74s    p(95)=1.75s   
+    http_req_failed................: 0.00%  0 out of 2004
+      { stage:10 }.................: 0.00%  0 out of 885
+      { stage:100 }................: 0.00%  0 out of 0
+      { stage:200 }................: 0.00%  0 out of 0
+      { stage:25 }.................: 0.00%  0 out of 889
+      { stage:50 }.................: 0.00%  0 out of 5
+    http_reqs......................: 2004   13.191045/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.07s    min=21.71ms  med=852.62ms max=3.33s p(90)=1.89s    p(95)=2.03s   
+    iterations.....................: 2004   13.191045/s
+    vus............................: 50     min=1         max=50 
+    vus_max........................: 200    min=200       max=200
+
+    NETWORK
+    data_received..................: 99 MB  650 kB/s
+    data_sent......................: 248 kB 1.6 kB/s
+
+
+
+time="2026-12-21T17:02:28+09:00" level=error msg="thresholds on metrics 'http_req_duration{stage:25}, http_req_duration{stage:50}' were crossed; at least one has abortOnFail enabled, stopping test prematurely"
+k6 exit 99
+post-check 17:02:28 GET /api/help-locations -> 200 2.405450s
+app state=running oom=false restarts=0
+mysql state=running oom=false

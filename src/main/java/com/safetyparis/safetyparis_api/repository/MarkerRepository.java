@@ -11,12 +11,15 @@ public interface MarkerRepository extends JpaRepository<Marker, Long> {
     // 1단계: 원을 감싸는 사각형으로 BETWEEN 필터 → idx_markers_lat_lng 범위 스캔으로 후보만 남김
     // 2단계: 남은 후보만 ST_Distance_Sphere로 실제 거리 계산해 원 밖(사각형 모서리) 제거
     // POINT 인자 순서는 (경도, 위도) - ST_Distance_Sphere가 x=경도, y=위도로 해석함
+    // 가까운 순으로 limit건만 DB에서 잘라 옴 - 앱에서 전부 읽고 자르면 밀집 지역에서 힙이 터짐(perf/results/2026-12-20-load-baseline.md)
     @Query(value = """
             SELECT * FROM markers
             WHERE latitude BETWEEN :minLat AND :maxLat
               AND longitude BETWEEN :minLng AND :maxLng
               AND ST_Distance_Sphere(POINT(longitude, latitude), POINT(:lng, :lat)) <= :radius
+            ORDER BY ST_Distance_Sphere(POINT(longitude, latitude), POINT(:lng, :lat))
+            LIMIT :limit
             """, nativeQuery = true)
     List<Marker> findWithinRadius(double lat, double lng, int radius,
-                                  double minLat, double maxLat, double minLng, double maxLng);
+                                  double minLat, double maxLat, double minLng, double maxLng, int limit);
 }

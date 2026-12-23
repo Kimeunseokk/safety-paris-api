@@ -23,11 +23,23 @@ for (const vu of STAGES) {
   steps.push({ duration: '0s', target: vu }, { duration: `${STAGE_S}s`, target: vu });
 }
 
+// ABORT_ON_BREAK=1: 단계가 깨지면(에러율 1% 초과 또는 p95 1초 초과) 다음 단계로 가지 않고 멈춤 (2026-12-21 추가, 1단계는 끝까지 돌림)
+// 판정은 그 단계가 끝나는 시각부터 (delayAbortEval은 테스트 시작 기준). 단계 중간 몇 초만 보고 멈추지 않도록
+const thresholds = {};
+if (__ENV.ABORT_ON_BREAK === '1') {
+  STAGES.forEach((vu, i) => {
+    const delayAbortEval = `${WARMUP_S + STAGE_S * (i + 1)}s`;
+    thresholds[`http_req_failed{stage:${vu}}`] = [{ threshold: 'rate<=0.01', abortOnFail: true, delayAbortEval }];
+    thresholds[`http_req_duration{stage:${vu}}`] = [{ threshold: 'p(95)<=1000', abortOnFail: true, delayAbortEval }];
+  });
+}
+
 export const options = {
   discardResponseBodies: true, // 응답 본문은 받되 k6 메모리에 들고 있지 않음 (크기는 data_received로 잼)
   scenarios: {
     load: { executor: 'ramping-vus', startVUs: 1, stages: steps, gracefulRampDown: '0s', gracefulStop: '120s' },
   },
+  thresholds,
 };
 
 function stageOf(elapsedS) {

@@ -1,7 +1,7 @@
 package com.safetyparis.safetyparis_api.controller;
 
 import com.safetyparis.safetyparis_api.dto.MarkerDetailResponseDto;
-import com.safetyparis.safetyparis_api.dto.MarkerListResponseDto;
+import com.safetyparis.safetyparis_api.dto.MarkerRadiusResponseDto;
 import com.safetyparis.safetyparis_api.service.MarkerService;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/markers")
@@ -30,7 +29,7 @@ public class MarkerController {
     // (클래스에 @Validated를 붙이면 AOP 방식 ConstraintViolationException으로 바뀌어 500 처리되므로 붙이지 않음)
     // 경도 -180은 제외: ST_Distance_Sphere가 경도를 (-180, 180]만 받아 -180이면 오류 (-180과 180은 같은 날짜변경선)
     @GetMapping
-    public ResponseEntity<List<MarkerListResponseDto>> markerList(
+    public ResponseEntity<MarkerRadiusResponseDto> markerList(
             @RequestParam @DecimalMin("-90") @DecimalMax("90") double lat,
             @RequestParam @DecimalMin(value = "-180", inclusive = false) @DecimalMax("180") double lng,
             @RequestParam(defaultValue = "3000") @Positive @Max(5000) int radius) {

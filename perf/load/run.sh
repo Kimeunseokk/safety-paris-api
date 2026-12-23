@@ -18,7 +18,9 @@ STATS_PID=$!
 trap 'kill $STATS_PID 2>/dev/null || true' EXIT
 
 date '+%Y-%m-%d %H:%M:%S' > "$OUT/$NAME.start"
-k6 run -q -e SCENARIO="$SCENARIO" -e STAGES="$STAGES" --out csv="$OUT/$NAME.csv.gz" "$HERE/radius.js" > "$OUT/$NAME.k6.txt" 2>&1 || echo "k6 exit $?" >> "$OUT/$NAME.k6.txt"
+k6 run -q -e SCENARIO="$SCENARIO" -e STAGES="$STAGES" -e ABORT_ON_BREAK="${ABORT_ON_BREAK:-0}" --out csv="$OUT/$NAME.csv.gz" "$HERE/radius.js" > "$OUT/$NAME.k6.txt" 2>&1 || echo "k6 exit $?" >> "$OUT/$NAME.k6.txt"
 date '+%Y-%m-%d %H:%M:%S' > "$OUT/$NAME.end"
+# 회차 직후 가벼운 요청 1건 (타임아웃 5초): 앱이 멈췄는지(1단계 A처럼) 느려졌을 뿐인지 구분
+echo "post-check $(date '+%H:%M:%S') GET /api/help-locations -> $(curl -s -o /dev/null -m 5 -w '%{http_code} %{time_total}s' http://localhost:18080/api/help-locations || true)" >> "$OUT/$NAME.k6.txt"
 docker inspect safetyparis-perf-app-1 --format 'app state={{.State.Status}} oom={{.State.OOMKilled}} restarts={{.RestartCount}}' >> "$OUT/$NAME.k6.txt"
 docker inspect safetyparis-perf-mysql-1 --format 'mysql state={{.State.Status}} oom={{.State.OOMKilled}}' >> "$OUT/$NAME.k6.txt"

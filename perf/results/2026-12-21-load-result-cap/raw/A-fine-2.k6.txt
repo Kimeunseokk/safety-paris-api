@@ -1,0 +1,70 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{stage:1}
+    ✓ 'p(95)<=1000' p(95)=309.33ms
+
+    http_req_duration{stage:2}
+    ✓ 'p(95)<=1000' p(95)=299.9ms
+
+    http_req_duration{stage:3}
+    ✓ 'p(95)<=1000' p(95)=539.35ms
+
+    http_req_duration{stage:5}
+    ✓ 'p(95)<=1000' p(95)=972.87ms
+
+    http_req_duration{stage:7}
+    ✗ 'p(95)<=1000' p(95)=1.28s
+
+    http_req_failed{stage:1}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    http_req_failed{stage:2}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    http_req_failed{stage:3}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    http_req_failed{stage:5}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    http_req_failed{stage:7}
+    ✓ 'rate<=0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    HTTP
+    http_req_duration..............: avg=534.12ms min=252.35ms med=466.18ms max=1.37s    p(90)=1.01s    p(95)=1.08s   
+      { expected_response:true }...: avg=534.12ms min=252.35ms med=466.18ms max=1.37s    p(90)=1.01s    p(95)=1.08s   
+      { stage:1 }..................: avg=271.07ms min=255.24ms med=263.72ms max=594.92ms p(90)=280.79ms p(95)=309.33ms
+      { stage:2 }..................: avg=268.62ms min=252.35ms med=263.52ms max=439.45ms p(90)=279.4ms  p(95)=299.9ms 
+      { stage:3 }..................: avg=397.92ms min=252.71ms med=397.3ms  max=696.28ms p(90)=522.31ms p(95)=539.35ms
+      { stage:5 }..................: avg=722.97ms min=500.17ms med=758.27ms max=1.19s    p(90)=947.36ms p(95)=972.87ms
+      { stage:7 }..................: avg=976.06ms min=453.48ms med=1.01s    max=1.37s    p(90)=1.27s    p(95)=1.28s   
+    http_req_failed................: 0.00%  0 out of 2081
+      { stage:1 }..................: 0.00%  0 out of 221
+      { stage:2 }..................: 0.00%  0 out of 448
+      { stage:3 }..................: 0.00%  0 out of 453
+      { stage:5 }..................: 0.00%  0 out of 418
+      { stage:7 }..................: 0.00%  0 out of 429
+    http_reqs......................: 2081   6.297929/s
+
+    EXECUTION
+    iteration_duration.............: avg=534.23ms min=252.42ms med=466.28ms max=1.37s    p(90)=1.01s    p(95)=1.08s   
+    iterations.....................: 2081   6.297929/s
+    vus............................: 7      min=1         max=7
+    vus_max........................: 7      min=7         max=7
+
+    NETWORK
+    data_received..................: 102 MB 307 kB/s
+    data_sent......................: 252 kB 762 B/s
+
+
+
+time="2026-12-22T10:28:24+09:00" level=error msg="thresholds on metrics 'http_req_duration{stage:7}' have been crossed"
+k6 exit 99
+post-check 10:28:24 GET /api/help-locations -> 200 0.009662s
+app state=running oom=false restarts=0
+mysql state=running oom=false
