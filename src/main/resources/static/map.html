@@ -12,58 +12,64 @@
   html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
   body { display: flex; flex-direction: column; }
   #status { padding: 8px 12px; font-size: 14px; border-bottom: 1px solid #ddd; background: #fafafa; }
-  #notice { font-weight: 600; margin-left: 8px; }
   #map { flex: 1; }
+  .tiles { opacity: 0.6; } /* 배경을 흐리게 해 제보 점이 먼저 보이게 */
   .detail { font-size: 13px; max-width: 260px; }
   .detail dt { font-weight: 600; margin-top: 4px; }
   .detail dd { margin: 0; white-space: pre-wrap; }
 </style>
 </head>
 <body>
-<div id="status"><span id="stats">불러오는 중…</span><span id="notice"></span></div>
+<div id="status"></div>
 <div id="map"></div>
 <script>
-// 지금 API가 주는 결과를 그대로 보여 주는 확인용 화면 (보정하지 않음)
-const MAX_RADIUS = 5000; // API의 최대 반경
-const map = L.map('map').setView([48.8566, 2.3522], 14);
+// 지도에서 클릭한 위치 반경 3km의 제보를 그대로 보여 주는 확인용 화면 (API 결과를 보정하지 않음)
+const RADIUS = 3000; // 원과 요청이 같은 값을 씀
+const map = L.map('map').setView([48.8566, 2.3522], 13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
+  className: 'tiles',
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo(map);
 
-const pins = L.layerGroup().addTo(map);
-const statsEl = document.getElementById('stats');
-const noticeEl = document.getElementById('notice');
-let listCount = 0, detailCount = 0, pinCount = 0, radius = 0;
+const layer = L.layerGroup().addTo(map); // 클릭 위치 핀, 원, 제보 점
+const statusEl = document.getElementById('status');
+let listCount = 0, detailCount = 0, message = '지도를 클릭하면 반경 3km 안의 제보를 보여 줘요.';
 let listCtrl = null, detailCtrl = null;
-
-function renderStatus(notice) {
-  statsEl.textContent = `핀 ${pinCount}개 · 반경 ${radius.toLocaleString()}m · 목록 요청 ${listCount}회 · 상세 요청 ${detailCount}회`;
-  noticeEl.textContent = notice || '';
-}
-
 const FAIL = '제보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
 
-async function loadMarkers() {
-  const c = map.getCenter();
-  radius = Math.min(Math.ceil(c.distanceTo(map.getBounds().getNorthEast())), MAX_RADIUS);
-  if (listCtrl) listCtrl.abort(); // 늦게 온 이전 응답이 새 화면을 덮지 않게
+function renderStatus(msg) {
+  if (msg !== undefined) message = msg;
+  statusEl.textContent = `${message} · 목록 요청 ${listCount}회 · 상세 요청 ${detailCount}회`;
+}
+
+async function search(latlng) {
+  // 새로 클릭하면 이전 요청을 모두 취소해 늦게 온 응답이 새 결과를 덮지 않게 함
+  if (listCtrl) listCtrl.abort();
+  if (detailCtrl) detailCtrl.abort();
+  layer.clearLayers();
+  map.closePopup();
+  L.marker(latlng).addTo(layer);
+  L.circle(latlng, { radius: RADIUS, interactive: false, weight: 1, fillOpacity: 0.05 }).addTo(layer);
+
   const ctrl = listCtrl = new AbortController();
   listCount++;
-  renderStatus(noticeEl.textContent);
+  renderStatus('불러오는 중…');
   try {
-    const res = await fetch(`/api/markers?lat=${c.lat}&lng=${c.lng}&radius=${radius}`, { signal: ctrl.signal });
+    const res = await fetch(`/api/markers?lat=${latlng.lat}&lng=${latlng.lng}&radius=${RADIUS}`, { signal: ctrl.signal });
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
-    pins.clearLayers();
     for (const m of data.markers) {
-      L.marker([m.latitude, m.longitude]).on('click', e => showDetail(m.id, e.target)).addTo(pins);
+      L.circleMarker([m.latitude, m.longitude], {
+        radius: 8, color: '#fff', weight: 2, fillColor: '#e53935', fillOpacity: 1,
+        bubblingMouseEvents: false // 점을 눌러도 지도 클릭(새 조회)으로 번지지 않게
+      }).on('click', e => showDetail(m.id, e.target)).addTo(layer);
     }
-    pinCount = data.markers.length;
-    renderStatus(data.truncated ? `가까운 ${pinCount}건만 표시했어요. 지도를 확대해 보세요.`
-               : pinCount === 0 ? '이 주변에 등록된 제보가 없어요.' : '');
+    const n = data.markers.length;
+    renderStatus(data.truncated ? `3km 안에 제보가 많아 가까운 ${n}건만 표시했어요.`
+               : n === 0 ? '3km 안에 등록된 제보가 없어요.' : `클릭한 곳에서 3km 안의 제보 ${n}건`);
   } catch (e) {
-    if (e.name === 'AbortError') return; // 새 요청으로 취소한 것은 실패가 아님
+    if (e.name === 'AbortError') return; // 새 클릭으로 취소한 것은 실패가 아님
     renderStatus(FAIL);
   }
 }
@@ -75,7 +81,7 @@ function buildDetail(d) {
     ['장소 설명', d.locationDescription],
     ['피해 내용', d.storyContent],
     ['도난 물품', d.stolenItems],
-    ['등록일', d.createdAt == null ? null : String(d.createdAt).replace('T', ' ')],
+    ['등록일', d.createdAt == null ? null : String(d.createdAt).slice(0, 16).replace('T', ' ')],
     ['연령대', d.ageGroup],
     ['성별', d.gender],
     ['옷차림', d.clothing],
@@ -97,24 +103,24 @@ function buildDetail(d) {
   return dl;
 }
 
-async function showDetail(id, marker) {
-  if (detailCtrl) detailCtrl.abort(); // 이전 핀의 늦은 응답이 다른 핀에 열리지 않게
+async function showDetail(id, dot) {
+  if (detailCtrl) detailCtrl.abort(); // 이전 점의 늦은 응답이 다른 점에 열리지 않게
   const ctrl = detailCtrl = new AbortController();
   detailCount++;
-  renderStatus(noticeEl.textContent);
+  renderStatus();
   try {
     const res = await fetch(`/api/markers/${encodeURIComponent(id)}`, { signal: ctrl.signal });
     if (!res.ok) throw new Error(res.status);
-    // 핀이 아니라 지도에 연다: 팝업이 열리며 지도가 움직이면 목록을 다시 불러와 핀을 지우는데, 핀에 붙은 팝업은 그때 같이 닫힘
-    L.popup({ offset: [1, -27] }).setLatLng(marker.getLatLng()).setContent(buildDetail(await res.json())).openOn(map);
+    // minWidth: 내용 줄바꿈(pre-wrap) 때문에 Leaflet이 폭을 최소로 잡아 한 글자씩 꺾이는 것을 막음
+    dot.bindPopup(buildDetail(await res.json()), { minWidth: 240 }).openPopup();
   } catch (e) {
     if (e.name === 'AbortError') return;
     renderStatus(FAIL);
   }
 }
 
-map.on('moveend', loadMarkers);
-loadMarkers();
+map.on('click', e => search(e.latlng));
+renderStatus();
 </script>
 </body>
 </html>

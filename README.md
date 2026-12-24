@@ -29,7 +29,7 @@
 
 ## 🚫 지금 만들지 않는 것
 
-- 프론트엔드: 반경 조회 결과를 확인하는 지도 화면 한 페이지(`/map.html`)만 만들고, 로그인·제보 작성·관리자 화면은 만들지 않음
+- 프론트엔드: 지도에서 클릭한 위치 반경 3km의 제보를 보여 주는 화면 한 페이지(`/map.html`)만 만들고, 로그인·제보 작성·관리자 화면은 만들지 않음
 - PostgreSQL·PostGIS 전환: 파리 한 도시의 반경 조회는 MySQL로 충분 ([설계 결정](#-설계-결정))
 - 구역별 범죄 통계 ([트러블슈팅 8](#-트러블슈팅))
 - 도메인 연결 + HTTPS
@@ -478,7 +478,7 @@ docker compose up -d --build
 
 실행 후 Swagger UI: http://localhost:8080/swagger-ui/index.html
 
-지도 화면(반경 조회 확인용): http://localhost:8080/map.html
+지도 화면(지도에서 클릭한 위치 반경 3km의 제보를 보여 주는 화면): http://localhost:8080/map.html
 
 <br>
 
