@@ -39,7 +39,7 @@
 
 | 기간 | 인원 | 역할 | 원본 기획 |
 |---|---|---|---|
-| 2026.09 ~ 2026.11 | 1인 | 설계 · 구현 · 테스트 · 배포 | 2024년 4인 팀 프로젝트의 SRS·설계 문서 |
+| 2026.09 ~ 2026.12 | 1인 | 설계 · 구현 · 테스트 · 배포 | 2024년 4인 팀 프로젝트의 SRS·설계 문서 |
 
 > [!NOTE]
 > 비용 문제로 배포 서버(AWS EC2)를 중지했습니다. 테스트(CI)는 push마다 계속 실행되며, API는 [로컬 실행](#-로컬-실행) 후 Swagger UI에서 확인할 수 있습니다.
@@ -55,7 +55,7 @@
 | 🗺 위치 | 전체 마커 목록 → 지정한 위치(lat, lng) 기준 반경 내 조회 | 마커 10만 건에서 3km SQL 조회 **72ms → 1.2ms** (인덱스 범위 스캔, API 평균 응답은 10.1ms, 균등 분포 기준 [측정](perf/results/2026-11-29-radius-index-uniform.md)), 사각형 필터 + `ST_Distance_Sphere` 2단계 (이후 공간 인덱스로 교체) |
 | 📈 부하 | k6로 반경 조회 부하 측정(2코어, 앱 512MB·힙 128MB) → 결과 500건 상한 → 공간 인덱스 | 밀집 지역 3km: 동시 2개에서 OOM → OOM 없이 초당 약 7건 ([측정](perf/results/2026-12-21-load-result-cap.md)) · 흩어진 1km: 초당 약 15건 → 약 72건 ([측정](perf/results/2026-12-22-load-spatial-index.md)) |
 | 🔒 동시성 | 같은 제보 동시 승인 시 마커 중복 → `@Version` 낙관적 락 | 동시 승인 10건에서 마커 **10개 → 1개**, 충돌은 409 |
-| ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **59개** |
+| ✅ 품질 | 단위·통합 테스트를 CI에서 자동 실행 | 테스트 **60개** |
 | 🚀 배포 | GitHub Actions → GHCR → EC2 자동 배포 | 1GB 서버 제약에 맞춰 빌드와 실행 분리 |
 
 <br>
@@ -439,7 +439,7 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 
 ## 🧪 테스트
 
-단위 테스트 + MockMvc·DB 통합 테스트 **59개**, push마다 GitHub Actions에서 자동 실행됩니다. 자세한 작성 방식은 [`TESTING.md`](TESTING.md) 참고.
+단위 테스트 + MockMvc·DB 통합 테스트 **60개**, push마다 GitHub Actions에서 자동 실행됩니다. 자세한 작성 방식은 [`TESTING.md`](TESTING.md) 참고.
 
 | 테스트 | 확인하는 것 |
 |---|---|
@@ -449,7 +449,7 @@ EC2(메모리 1GB, 디스크 8GB)는 앱·MySQL·Redis를 띄우는 것만으로
 | `ReportServiceTest` | 승인 시 Marker 저장, 거절 시 저장 안 함, 재승인 차단 |
 | `ReportApproveConcurrencyTest` | 실제 MySQL로 ① 같은 제보를 10개 스레드가 동시에 승인 → 성공 1·실패 9(낙관적 락·`PENDING` 검사·UNIQUE 위반만 허용)·마커 1개 ② 승인·거절 동시 요청 20회 → 하나만 성공, 최종 상태와 마커 일치 |
 | `MarkerReportUniqueTest` | 실제 MySQL로 같은 제보로 마커를 두 번 저장하면 `uk_markers_report_id` 위반으로 거부 |
-| `MarkerServiceTest` | 없는 마커 조회 시 404, 반경 조회 사각형 범위 계산 |
+| `MarkerServiceTest` | 없는 마커 조회 시 404, 상세 응답에 인종 미포함, 반경 조회 사각형 범위 계산 |
 | `MarkerRadiusQueryTest` | 실제 MySQL로 반경 조회: 1/2.9km 포함·3.1/10km 제외, 사각형 모서리 제외, 정북·정동 2,998m 경계 포함, 상한(500) 이하면 전부·초과하면 가까운 순 500건과 `truncated`, 사각형 경계선 위 마커 포함, 위도 90도 조회 |
 | `SecurityConfigTest` | URL별 접근 규칙(공개/401/403/통과), 세미콜론 주소 우회 차단, 회원 조회 관리자 전용, 범위 밖 좌표 제보 400 |
 | `GlobalExceptionHandlerTest` | 예외별 JSON 에러 응답 (400·404·409, 검증 실패 메시지, 깨진 JSON, 반경 조회 파라미터 오류, 낙관적 락 충돌, 마커 중복 409·다른 제약 위반 500) |
@@ -556,7 +556,7 @@ Refresh Token은 서명 검증뿐 아니라 Redis에 저장된 값과 완전히 
 ```json
 {
   "id": 1, "latitude": 48.8584, "longitude": 2.2945,
-  "ageGroup": "20대", "gender": "남성", "clothing": "검은 후드티, 청바지", "race": "백인",
+  "ageGroup": "20대", "gender": "남성", "clothing": "검은 후드티, 청바지",
   "headCount": 2, "height": "180cm대", "build": "마른 체형", "hasBeard": true, "hasGlasses": false,
   "locationDescription": "에펠탑 앞 광장", "stolenItems": "지갑",
   "storyContent": "사진을 찍는 사이 지갑을 빼감", "createdAt": "2026-10-07T16:32:57"

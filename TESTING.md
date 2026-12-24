@@ -108,7 +108,7 @@ void signUpUser_success() {
 | `UserServiceTest` | 9 | 단위 (Mockito) | 회원가입/로그인/토큰 재발급 성공·실패 |
 | `JwtTokenProviderTest` | 8 | 단위 | 토큰 생성·검증·만료, 다른 종류(access/refresh) 토큰 거절 |
 | `JwtAuthFilterTest` | 6 | 단위 (Mockito) | 토큰이 유효할 때만 SecurityContext에 사용자 등록 |
-| `MarkerServiceTest` | 2 | 단위 (Mockito) | 없는 마커 조회 시 `NoSuchElementException`(404), 반경 조회 사각형 범위 계산 |
+| `MarkerServiceTest` | 3 | 단위 (Mockito) | 없는 마커 조회 시 `NoSuchElementException`(404), 상세 응답에 인종 미포함, 반경 조회 사각형 범위 계산 |
 | `ReportServiceTest` | 3 | 단위 (Mockito) | 승인 시 Marker 저장, 거절 시 저장 안 함, 재승인 차단 |
 | `GlobalExceptionHandlerTest` | 10 | 단위 (standalone MockMvc) | 예외별 JSON 에러 응답 — 400·404·409, 반경 조회 파라미터 오류, 마커 중복 409·다른 제약 위반 500 |
 | `SecurityConfigTest` | 10 | 스프링 + Mock 서비스 (MockMvc) | URL별 접근 규칙 — 공개 / 401 / 403 / 통과, 세미콜론 주소 우회 차단, 범위 밖 좌표 제보 400, `/actuator` 비공개(perf 프로필 밖) |

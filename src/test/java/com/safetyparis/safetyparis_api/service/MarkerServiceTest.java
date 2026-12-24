@@ -1,5 +1,7 @@
 package com.safetyparis.safetyparis_api.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.safetyparis.safetyparis_api.entity.Marker;
 import com.safetyparis.safetyparis_api.repository.MarkerRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.doubleThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -53,5 +56,19 @@ class MarkerServiceTest {
                 doubleThat(v -> Math.abs(v - (10 - dLng)) < 1e-7),
                 doubleThat(v -> Math.abs(v - (10 + dLng)) < 1e-7),
                 eq(501)); // 상한(500)보다 1건 더 요청해 잘렸는지 판단
+    }
+
+    @Test
+    @DisplayName("마커 상세 조회 - 인종은 관리자만 보므로 공개 응답에 넣지 않는다")
+    void getMarkerDetail_doesNotExposeRace() throws Exception {
+        // given
+        Marker marker = Marker.builder().clothing("검은 후드티").race("테스트값").build();
+        given(markerRepository.findById(1L)).willReturn(Optional.of(marker));
+
+        // when
+        String json = new ObjectMapper().writeValueAsString(markerService.getMarkerDetail(1L));
+
+        // then
+        assertThat(json).contains("검은 후드티").doesNotContain("race");
     }
 }
