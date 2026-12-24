@@ -17,15 +17,20 @@
   .detail { font-size: 13px; max-width: 260px; }
   .detail dt { font-weight: 600; margin-top: 4px; }
   .detail dd { margin: 0; white-space: pre-wrap; }
+  .radius a { width: auto; min-width: 44px; padding: 0 6px; font-size: 13px; }
+  .radius a.on { background: #333; color: #fff; font-weight: 700; }
 </style>
 </head>
 <body>
 <div id="status"></div>
 <div id="map"></div>
 <script>
-// 지도에서 클릭한 위치 반경 3km의 제보를 그대로 보여 주는 확인용 화면 (API 결과를 보정하지 않음)
-const RADIUS = 3000; // 원과 요청이 같은 값을 씀
-const map = L.map('map').setView([48.8566, 2.3522], 13);
+// 지도에서 클릭한 위치 반경(500m·1km·3km 중 선택)의 제보를 그대로 보여 주는 확인용 화면 (API 결과를 보정하지 않음)
+const RADII = [500, 1000, 3000];
+let radius = 1000; // 원, 요청, 안내 문구가 모두 이 값 하나를 씀
+const label = r => r >= 1000 ? `${r / 1000}km` : `${r}m`;
+let lastLatLng = null; // 마지막으로 클릭한 위치 - 반경을 바꾸면 여기서 다시 조회
+const map = L.map('map').setView([48.8566, 2.3522], 14);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   className: 'tiles',
@@ -34,7 +39,8 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
 const layer = L.layerGroup().addTo(map); // 클릭 위치 핀, 원, 제보 점
 const statusEl = document.getElementById('status');
-let listCount = 0, detailCount = 0, message = '지도를 클릭하면 반경 3km 안의 제보를 보여 줘요.';
+const HINT = () => `지도를 클릭하면 반경 ${label(radius)} 안의 제보를 보여 줘요.`;
+let listCount = 0, detailCount = 0, message = HINT();
 let listCtrl = null, detailCtrl = null;
 const FAIL = '제보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
 
@@ -43,20 +49,51 @@ function renderStatus(msg) {
   statusEl.textContent = `${message} · 목록 요청 ${listCount}회 · 상세 요청 ${detailCount}회`;
 }
 
-async function search(latlng) {
+// 오른쪽 위 반경 버튼 (누른 클릭이 지도 클릭으로 번져 새로 조회되지 않게 막음)
+const buttons = new Map();
+const radiusControl = L.control({ position: 'topright' });
+radiusControl.onAdd = () => {
+  const div = L.DomUtil.create('div', 'leaflet-bar radius');
+  for (const r of RADII) {
+    const a = L.DomUtil.create('a', '', div);
+    a.href = '#'; a.setAttribute('role', 'button'); a.textContent = label(r);
+    L.DomEvent.on(a, 'click', e => { L.DomEvent.preventDefault(e); setRadius(r); });
+    buttons.set(r, a);
+  }
+  L.DomEvent.disableClickPropagation(div);
+  return div;
+};
+radiusControl.addTo(map);
+
+function renderButtons() {
+  for (const [r, a] of buttons) { a.classList.toggle('on', r === radius); a.setAttribute('aria-pressed', r === radius); }
+}
+
+function setRadius(r) {
+  if (r === radius) return;
+  radius = r;
+  renderButtons();
+  if (lastLatLng) search(lastLatLng, true); // 클릭했던 위치 그대로 새 반경으로 한 번 조회
+  else renderStatus(HINT());                // 아직 클릭한 곳이 없으면 조회하지 않음
+}
+
+async function search(latlng, fit = false) {
+  lastLatLng = latlng;
+  const r = radius; // 이 조회가 끝날 때까지 원·요청·문구가 같은 반경을 쓰도록 고정
   // 새로 클릭하면 이전 요청을 모두 취소해 늦게 온 응답이 새 결과를 덮지 않게 함
   if (listCtrl) listCtrl.abort();
   if (detailCtrl) detailCtrl.abort();
   layer.clearLayers();
   map.closePopup();
   L.marker(latlng).addTo(layer);
-  L.circle(latlng, { radius: RADIUS, interactive: false, weight: 1, fillOpacity: 0.05 }).addTo(layer);
+  const circle = L.circle(latlng, { radius: r, interactive: false, weight: 1, fillOpacity: 0.05 }).addTo(layer);
+  if (fit) map.fitBounds(circle.getBounds()); // 반경을 바꾸면 원이 화면에 알맞게 들어오게 (지도 이동은 조회를 부르지 않음)
 
   const ctrl = listCtrl = new AbortController();
   listCount++;
   renderStatus('불러오는 중…');
   try {
-    const res = await fetch(`/api/markers?lat=${latlng.lat}&lng=${latlng.lng}&radius=${RADIUS}`, { signal: ctrl.signal });
+    const res = await fetch(`/api/markers?lat=${latlng.lat}&lng=${latlng.lng}&radius=${r}`, { signal: ctrl.signal });
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
     for (const m of data.markers) {
@@ -66,10 +103,10 @@ async function search(latlng) {
       }).on('click', e => showDetail(m.id, e.target)).addTo(layer);
     }
     const n = data.markers.length;
-    renderStatus(data.truncated ? `3km 안에 제보가 많아 가까운 ${n}건만 표시했어요.`
-               : n === 0 ? '3km 안에 등록된 제보가 없어요.' : `클릭한 곳에서 3km 안의 제보 ${n}건`);
+    renderStatus(data.truncated ? `${label(r)} 안에 제보가 많아 가까운 ${n}건만 표시했어요.`
+               : n === 0 ? `${label(r)} 안에 등록된 제보가 없어요.` : `클릭한 곳에서 ${label(r)} 안의 제보 ${n}건`);
   } catch (e) {
-    if (e.name === 'AbortError') return; // 새 클릭으로 취소한 것은 실패가 아님
+    if (e.name === 'AbortError') return; // 새 클릭·반경 변경으로 취소한 것은 실패가 아님
     renderStatus(FAIL);
   }
 }
@@ -120,6 +157,7 @@ async function showDetail(id, dot) {
 }
 
 map.on('click', e => search(e.latlng));
+renderButtons();
 renderStatus();
 </script>
 </body>
