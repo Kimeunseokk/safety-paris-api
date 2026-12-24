@@ -13,7 +13,6 @@ public class MarkerDetailResponseDto {
     private final String ageGroup;
     private final String gender;
     private final String clothing;
-    private final String race;
     private final Integer headCount;
     private final String height;
     private final String build;
@@ -31,7 +30,6 @@ public class MarkerDetailResponseDto {
         this.ageGroup = marker.getAgeGroup();
         this.gender = marker.getGender();
         this.clothing = marker.getClothing();
-        this.race = marker.getRace();
         this.headCount = marker.getHeadCount();
         this.height = marker.getHeight();
         this.build = marker.getBuild();
